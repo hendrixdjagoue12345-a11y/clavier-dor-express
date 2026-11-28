@@ -1,3 +1,4 @@
+
 <%# Affiche l'interface d'une partie de quiz. %>
 
 <div class="game-page">
@@ -15,17 +16,148 @@
 
     <main class="game-main">
 
-        <section class="game-progress-section">
-            <!-- Progression de la partie -->
-        </section>
+        <% if (typeof categorie !== 'undefined' && categorie) { %>
 
-        <section class="question-card">
-            <!-- Question et réponses -->
-        </section>
+            <section class="game-progress-section">
 
-        <section class="game-tools">
-            <!-- Score et jokers -->
-        </section>
+                <div class="game-category">
+                    <h1><%= categorie.nom %></h1>
+
+                    <p>
+                        Score :
+                        <strong><%= scoreAvantBoss %></strong>
+                        / 19
+                    </p>
+                </div>
+
+                <div class="game-progress">
+                    <span>
+                        Questions traitées :
+                        <%= reponses.length %> / 20
+                    </span>
+                </div>
+
+            </section>
+
+            <% if (doitRecommencer) { %>
+
+                <section class="question-card">
+                    <h2>Catégorie à recommencer</h2>
+
+                    <p>
+                        Tu n'as pas obtenu les 15 points nécessaires
+                        pour accéder au boss.
+                    </p>
+
+                    <p>
+                        Tu dois recommencer cette catégorie pour
+                        tenter de débloquer le boss.
+                    </p>
+                </section>
+
+            <% } else if (prochaineQuestion) { %>
+
+                <section class="question-card">
+
+                    <div class="question-heading">
+                        <span>
+                            Question
+                            <%= questions.findIndex(
+                                question =>
+                                    Number(question.id_question) ===
+                                    Number(prochaineQuestion.id_question)
+                            ) + 1 %>
+                            / 20
+                        </span>
+
+                        <% if (
+                            Number(prochaineQuestion.id_question) ===
+                            Number(questions[19].id_question)
+                        ) { %>
+                            <span>Boss</span>
+                        <% } %>
+                    </div>
+
+                    <h2><%= prochaineQuestion.enonce %></h2>
+
+                    <div class="question-answers">
+
+                        <div class="answer-option">
+                            <span>A</span>
+                            <p><%= prochaineQuestion.reponse_a %></p>
+                        </div>
+
+                        <div class="answer-option">
+                            <span>B</span>
+                            <p><%= prochaineQuestion.reponse_b %></p>
+                        </div>
+
+                        <div class="answer-option">
+                            <span>C</span>
+                            <p><%= prochaineQuestion.reponse_c %></p>
+                        </div>
+
+                        <div class="answer-option">
+                            <span>D</span>
+                            <p><%= prochaineQuestion.reponse_d %></p>
+                        </div>
+
+                    </div>
+
+                </section>
+
+            <% } else { %>
+
+                <section class="question-card">
+                    <h2>Aucune question disponible</h2>
+
+                    <p>
+                        Il n'y a actuellement aucune prochaine question
+                        à afficher pour cette catégorie.
+                    </p>
+                </section>
+
+            <% } %>
+
+            <section class="game-tools">
+
+                <h2>Mes jokers</h2>
+
+                <div class="game-jokers">
+
+                    <% jokers.forEach(joker => { %>
+
+                        <div class="joker-item">
+
+                            <h3><%= joker.nom %></h3>
+
+                            <p><%= joker.description || '' %></p>
+
+                            <span>
+                                Quantité restante :
+                                <%= joker.quantite_restante %>
+                            </span>
+
+                        </div>
+
+                    <% }) %>
+
+                </div>
+
+            </section>
+
+        <% } else { %>
+
+            <section class="question-card">
+                <h1>Partie en cours</h1>
+
+                <p>
+                    Sélectionne une catégorie depuis le menu
+                    pour commencer à jouer.
+                </p>
+            </section>
+
+        <% } %>
 
     </main>
 
