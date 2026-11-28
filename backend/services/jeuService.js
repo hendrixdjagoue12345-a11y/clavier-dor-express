@@ -5,6 +5,7 @@ const partieModel = require('../models/partieModel');
 const categorieModel = require('../models/categorieModel');
 const progressionModel = require('../models/progressionModel');
 const progressionJokerModel = require('../models/progressionJokerModel');
+const progressionService = require('./progressionService');
 
 // Créer une nouvelle partie avec ses progressions et ses jokers
 const creerPartie = async (idUtilisateur) => {
@@ -85,7 +86,10 @@ const trouverPartiesEnCours = async (idUtilisateur) => {
 const trouverPartieUtilisateur = async (idPartie, idUtilisateur) => {
   const partie = await partieModel.trouverParId(idPartie);
 
-  if (!partie || partie.id_utilisateur !== idUtilisateur) {
+  if (
+    !partie ||
+    Number(partie.id_utilisateur) !== Number(idUtilisateur)
+  ) {
     const erreur = new Error('Partie introuvable.');
     erreur.status = 404;
     throw erreur;
@@ -112,15 +116,39 @@ const reprendrePartie = async (idPartie, idUtilisateur) => {
   return partie;
 };
 
+// Récupérer les données d'une catégorie dans une partie
+const trouverCategoriePartie = async (
+  idPartie,
+  idCategorie,
+  idUtilisateur
+) => {
+  const partie = await reprendrePartie(idPartie, idUtilisateur);
+
+  const donneesCategorie =
+    await progressionService.trouverCategoriePartie(
+      idPartie,
+      idCategorie
+    );
+
+  return {
+    partie,
+    ...donneesCategorie,
+  };
+};
+
 // Sauvegarder une partie en cours
 const sauvegarderPartie = async (idPartie, idUtilisateur) => {
   const partie = await trouverPartieUtilisateur(idPartie, idUtilisateur);
 
   if (partie.statut !== 'en_cours') {
-    const erreur = new Error('Impossible de sauvegarder une partie terminée.');
+    const erreur = new Error(
+      'Impossible de sauvegarder une partie terminée.'
+    );
     erreur.status = 400;
     throw erreur;
   }
+
+  await partieModel.sauvegarder(idPartie);
 
   return partie;
 };
@@ -135,7 +163,7 @@ const terminerPartie = async (idPartie, idUtilisateur) => {
     throw erreur;
   }
 
-  await partieModel.modifierStatut(idPartie, 'terminee');
+  await partieModel.terminer(idPartie);
 
   return {
     idPartie,
@@ -149,6 +177,7 @@ module.exports = {
   trouverPartiesEnCours,
   trouverPartieUtilisateur,
   reprendrePartie,
+  trouverCategoriePartie,
   sauvegarderPartie,
   terminerPartie,
 };
