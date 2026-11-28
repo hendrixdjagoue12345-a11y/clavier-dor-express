@@ -37,6 +37,31 @@ exports.afficherPartie = async (req, res, next) => {
   }
 };
 
+// Afficher une catégorie et sa prochaine question
+exports.afficherCategorie = async (req, res, next) => {
+  try {
+    const idPartie = req.params.idPartie;
+    const idCategorie = req.params.idCategorie;
+    const idUtilisateur = req.utilisateur.id;
+
+    const donneesCategorie =
+      await jeuService.trouverCategoriePartie(
+        idPartie,
+        idCategorie,
+        idUtilisateur
+      );
+
+    return res.render('jeu/jeu', {
+      titre: `${donneesCategorie.categorie.nom} - Clavier d'Or`,
+      fichierCss: '/css/pages/jeu.css',
+      utilisateur: req.utilisateur,
+      ...donneesCategorie,
+    });
+  } catch (erreur) {
+    return next(erreur);
+  }
+};
+
 // Sauvegarder une partie
 exports.sauvegarderPartie = async (req, res, next) => {
   try {

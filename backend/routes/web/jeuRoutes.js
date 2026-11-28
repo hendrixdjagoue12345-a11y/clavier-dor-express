@@ -15,6 +15,12 @@ router.post('/jeu/nouvelle-partie', jeuController.creerPartie);
 // Afficher ou reprendre une partie
 router.get('/jeu/:idPartie', jeuController.afficherPartie);
 
+// Afficher une catégorie et ses questions
+router.get(
+  '/jeu/:idPartie/categorie/:idCategorie',
+  jeuController.afficherCategorie
+);
+
 // Sauvegarder une partie
 router.post('/jeu/:idPartie/sauvegarder', jeuController.sauvegarderPartie);
 
