@@ -12,7 +12,7 @@ const creer = async (idPartie, idCategorie, connexion = pool) => {
   return resultat.insertId;
 };
 
-// Rechercher une progression par son identifiant
+// Récupérer une progression par son identifiant
 const trouverParId = async (idProgression) => {
   const [lignes] = await pool.query(
     `SELECT *
@@ -37,7 +37,7 @@ const trouverParPartie = async (idPartie) => {
   return lignes;
 };
 
-// Rechercher la progression d'une catégorie dans une partie
+// Récupérer la progression d'une catégorie dans une partie
 const trouverParPartieEtCategorie = async (idPartie, idCategorie) => {
   const [lignes] = await pool.query(
     `SELECT *
@@ -51,8 +51,8 @@ const trouverParPartieEtCategorie = async (idPartie, idCategorie) => {
 };
 
 // Modifier le score d'une progression
-const modifierScore = async (idProgression, score) => {
-  const [resultat] = await pool.query(
+const modifierScore = async (idProgression, score, connexion = pool) => {
+  const [resultat] = await connexion.query(
     `UPDATE progression
      SET score = ?
      WHERE id_progression = ?`,
@@ -62,9 +62,13 @@ const modifierScore = async (idProgression, score) => {
   return resultat.affectedRows > 0;
 };
 
-// Indiquer si le boss d'une catégorie est vaincu
-const modifierBossVaincu = async (idProgression, bossVaincu) => {
-  const [resultat] = await pool.query(
+// Modifier l'état de victoire du boss
+const modifierBossVaincu = async (
+  idProgression,
+  bossVaincu,
+  connexion = pool
+) => {
+  const [resultat] = await connexion.query(
     `UPDATE progression
      SET boss_vaincu = ?
      WHERE id_progression = ?`,
