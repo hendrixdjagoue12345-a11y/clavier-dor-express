@@ -1,0 +1,85 @@
+/* Mise en page générale du jeu */
+
+.game-page {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+/* En-tête */
+
+.game-header {
+    min-height: 5rem;
+    padding-inline: 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    background-color: var(--color-surface);
+    border-bottom: 1px solid var(--color-border);
+}
+
+.game-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--spacing-sm);
+    font-weight: 800;
+    letter-spacing: 0.04em;
+}
+
+.game-brand strong {
+    color: var(--color-primary);
+}
+
+.game-exit {
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-sm);
+    transition: color var(--transition-fast);
+}
+
+.game-exit:hover {
+    color: var(--color-primary);
+}
+
+/* Contenu principal */
+
+.game-main {
+    width: min(100% - 2rem, 55rem);
+    margin-inline: auto;
+    padding-block: var(--spacing-2xl);
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-xl);
+}
+
+/* Zones de l'interface */
+
+.game-progress-section,
+.question-card,
+.game-tools {
+    padding: var(--spacing-lg);
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+}
+
+/* Adaptation mobile */
+
+@media (max-width: 600px) {
+    .game-header {
+        min-height: 4.5rem;
+        padding-inline: 1rem;
+    }
+
+    .game-main {
+        padding-block: var(--spacing-lg);
+        gap: var(--spacing-md);
+    }
+
+    .game-progress-section,
+    .question-card,
+    .game-tools {
+        padding: var(--spacing-md);
+    }
+}
