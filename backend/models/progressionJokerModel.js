@@ -26,8 +26,7 @@ const trouverParProgression = async (idProgression) => {
        pj.quantite_initiale,
        pj.quantite_restante
      FROM progression_joker pj
-     INNER JOIN joker j
-       ON pj.id_joker = j.id_joker
+     INNER JOIN joker j ON pj.id_joker = j.id_joker
      WHERE pj.id_progression = ?
      ORDER BY pj.id_joker ASC`,
     [idProgression]
@@ -36,11 +35,8 @@ const trouverParProgression = async (idProgression) => {
   return lignes;
 };
 
-// Récupérer un joker précis dans une progression
-const trouverParProgressionEtJoker = async (
-  idProgression,
-  idJoker
-) => {
+// Récupérer un joker précis d'une progression
+const trouverParProgressionEtJoker = async (idProgression, idJoker) => {
   const [lignes] = await pool.query(
     `SELECT *
      FROM progression_joker
@@ -52,9 +48,9 @@ const trouverParProgressionEtJoker = async (
   return lignes[0] || null;
 };
 
-// Consommer une unité d'un joker disponible
-const consommer = async (idProgression, idJoker) => {
-  const [resultat] = await pool.query(
+// Consommer un joker
+const consommer = async (idProgression, idJoker, connexion = pool) => {
+  const [resultat] = await connexion.query(
     `UPDATE progression_joker
      SET quantite_restante = quantite_restante - 1
      WHERE id_progression = ?

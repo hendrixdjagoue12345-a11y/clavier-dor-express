@@ -7,9 +7,10 @@ const creer = async (
   idQuestion,
   reponseDonnee,
   estCorrecte,
-  idJokerUtilise = null
+  idJokerUtilise = null,
+  connexion = pool
 ) => {
-  const [resultat] = await pool.query(
+  const [resultat] = await connexion.query(
     `INSERT INTO reponse_enregistre
       (id_partie, id_question, reponse_donnee, est_correcte, id_joker_utilise)
      VALUES (?, ?, ?, ?, ?)`,
@@ -50,7 +51,7 @@ const trouverParPartie = async (idPartie) => {
   return lignes;
 };
 
-// Rechercher la réponse donnée à une question dans une partie
+// Récupérer la réponse donnée à une question précise
 const trouverParPartieEtQuestion = async (idPartie, idQuestion) => {
   const [lignes] = await pool.query(
     `SELECT *
@@ -91,7 +92,7 @@ const modifier = async (
   return resultat.affectedRows;
 };
 
-// Compter les bonnes réponses dans une catégorie précise
+// Compter les bonnes réponses d'une catégorie
 const compterBonnesReponses = async (idPartie, idCategorie) => {
   const [lignes] = await pool.query(
     `SELECT COUNT(*) AS total
@@ -107,6 +108,43 @@ const compterBonnesReponses = async (idPartie, idCategorie) => {
   return lignes[0].total;
 };
 
+// Compter les réponses enregistrées dans une catégorie
+const compterReponsesParPartieEtCategorie = async (
+  idPartie,
+  idCategorie
+) => {
+  const [lignes] = await pool.query(
+    `SELECT COUNT(*) AS total
+     FROM reponse_enregistre r
+     INNER JOIN question q
+       ON r.id_question = q.id_question
+     WHERE r.id_partie = ?
+     AND q.id_categorie = ?`,
+    [idPartie, idCategorie]
+  );
+
+  return lignes[0].total;
+};
+
+// Supprimer les réponses d'une catégorie pour recommencer sa progression
+const supprimerParPartieEtCategorie = async (
+  idPartie,
+  idCategorie,
+  connexion = pool
+) => {
+  const [resultat] = await connexion.query(
+    `DELETE r
+     FROM reponse_enregistre r
+     INNER JOIN question q
+       ON r.id_question = q.id_question
+     WHERE r.id_partie = ?
+     AND q.id_categorie = ?`,
+    [idPartie, idCategorie]
+  );
+
+  return resultat.affectedRows;
+};
+
 module.exports = {
   creer,
   trouverParId,
@@ -114,4 +152,6 @@ module.exports = {
   trouverParPartieEtQuestion,
   modifier,
   compterBonnesReponses,
+  compterReponsesParPartieEtCategorie,
+  supprimerParPartieEtCategorie,
 };
