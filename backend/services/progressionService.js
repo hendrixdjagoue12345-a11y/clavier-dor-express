@@ -61,6 +61,7 @@ const trouverDonneesCategorie = async (idPartie, idCategorie) => {
 };
 
 // Récupérer toutes les données d'une catégorie dans une partie
+
 const trouverCategoriePartie = async (idPartie, idCategorie) => {
   const donnees = await trouverDonneesCategorie(
     idPartie,
@@ -75,32 +76,66 @@ const trouverCategoriePartie = async (idPartie, idCategorie) => {
       Number(element.id_categorie) === Number(idCategorie)
   );
 
-   if (!categorie) {
-     const erreur = new Error('Catégorie introuvable.');
-     erreur.status = 404;
-     throw erreur;
-    }
+  if (!categorie) {
+    const erreur = new Error('Catégorie introuvable.');
+    erreur.status = 404;
+    throw erreur;
+  }
 
-  const verification = await scoreService.verifierQuestionsAvantBoss(
-    idPartie,
-    idCategorie
+  // Identifier les 19 premières questions
+  const questionsAvantBoss = donnees.questions.slice(0, 19);
+
+  // Vérifier si une Seconde chance est en attente
+  const secondeChanceEnAttente = donnees.reponses.some(
+    (reponse) => Number(reponse.seconde_chance_en_attente) === 1
   );
 
+  // Identifier les réponses définitivement enregistrées
+  const reponsesTerminees = donnees.reponses.filter((reponse) => {
+    const secondeChanceEnAttente =
+    Number(reponse.seconde_chance_en_attente) === 1;
+
+  const reponse5050EnAttente =
+    reponse.reponse_donnee === null &&
+    reponse.reponse_50_50 !== null;
+
+  const passerUtilise = reponse.nom_joker === 'Passer';
+
+  return (
+    !secondeChanceEnAttente &&
+    (!reponse5050EnAttente || passerUtilise) &&
+    (reponse.reponse_donnee !== null || passerUtilise)
+  );
+
+ });
+
+  // Vérifier si les 19 questions sont terminées
+  const questionsAvantBossTerminees = questionsAvantBoss.every(
+    (question) =>
+      reponsesTerminees.some(
+        (reponse) =>
+          Number(reponse.id_question) === Number(question.id_question)
+      )
+  );
+
+  // Vérifier si la catégorie doit être recommencée
   const doitRecommencer =
+    !secondeChanceEnAttente &&
     await scoreService.verifierRecommencementCategorie(
       idPartie,
       idCategorie
     );
 
-  const accesBoss = await scoreService.verifierAccesBoss(
-    idPartie,
-    idCategorie
-  );
+  // Vérifier si le joueur peut accéder au boss
+  const accesBoss =
+    !secondeChanceEnAttente &&
+    await scoreService.verifierAccesBoss(
+      idPartie,
+      idCategorie
+    );
 
   // Calculer le score des 19 premières questions
-  const questionsAvantBoss = donnees.questions.slice(0, 19);
-
-  const scoreAvantBoss = donnees.reponses.filter((reponse) => {
+  const scoreAvantBoss = reponsesTerminees.filter((reponse) => {
     const questionAvantBoss = questionsAvantBoss.some(
       (question) =>
         Number(question.id_question) === Number(reponse.id_question)
@@ -112,13 +147,23 @@ const trouverCategoriePartie = async (idPartie, idCategorie) => {
   // Déterminer la prochaine question
   let prochaineQuestion = null;
 
-  if (!doitRecommencer && !verification.terminees) {
-    prochaineQuestion = questionsAvantBoss.find((question) =>
-      !donnees.reponses.some(
-        (reponse) =>
-          Number(reponse.id_question) === Number(question.id_question)
-      )
-    );
+  if (!doitRecommencer && !questionsAvantBossTerminees) {
+    prochaineQuestion = questionsAvantBoss.find((question) => {
+        const reponse = donnees.reponses.find(
+            (element) =>
+            Number(element.id_question) === Number(question.id_question)
+        );
+
+      return (
+            !reponse ||
+            Number(reponse.seconde_chance_en_attente) === 1 ||
+            (
+                reponse.reponse_donnee === null &&
+                reponse.reponse_50_50 !== null
+           )
+        );
+
+    });
   } else if (!doitRecommencer && accesBoss) {
     const questionBoss = donnees.questions[19];
 
