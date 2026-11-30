@@ -2,8 +2,8 @@
 const pool = require('../config/db');
 
 // Récupérer tous les jokers
-const trouverTous = async () => {
-  const [lignes] = await pool.query(
+const trouverTous = async (connexion = pool) => {
+  const [lignes] = await connexion.query(
     `SELECT *
      FROM joker
      ORDER BY id_joker ASC`
@@ -13,8 +13,8 @@ const trouverTous = async () => {
 };
 
 // Récupérer un joker par son identifiant
-const trouverParId = async (idJoker) => {
-  const [lignes] = await pool.query(
+const trouverParId = async (idJoker, connexion = pool) => {
+  const [lignes] = await connexion.query(
     `SELECT *
      FROM joker
      WHERE id_joker = ?`,
