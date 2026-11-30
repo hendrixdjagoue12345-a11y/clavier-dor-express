@@ -1,13 +1,21 @@
 
+
 const pool = require('../config/db');
 
 const partieModel = require('../models/partieModel');
 const categorieModel = require('../models/categorieModel');
+const questionModel = require('../models/questionModel');
+const reponseModel = require('../models/reponseModel');
 const progressionModel = require('../models/progressionModel');
 const progressionJokerModel = require('../models/progressionJokerModel');
+const jokerModel = require('../models/jokerModel');
 const progressionService = require('./progressionService');
+const scoreService = require('./scoreService');
+const utilisateurModel = require('../models/utilisateurModel');
+
 
 // Créer une nouvelle partie avec ses progressions et ses jokers
+
 const creerPartie = async (idUtilisateur) => {
   const categories = await categorieModel.trouverToutes();
 
@@ -24,6 +32,35 @@ const creerPartie = async (idUtilisateur) => {
     await connexion.beginTransaction();
     transactionDemarree = true;
 
+    // Verrouiller le joueur pendant la transaction
+    const utilisateur = await utilisateurModel.verrouillerParId(
+      idUtilisateur,
+      connexion
+    );
+
+    if (!utilisateur) {
+      const erreur = new Error('Utilisateur introuvable.');
+      erreur.status = 404;
+      throw erreur;
+    }
+
+    // Vérifier si une partie est déjà en cours
+    const partiesEnCours =
+      await partieModel.trouverEnCoursParUtilisateur(
+        idUtilisateur,
+        connexion
+      );
+
+    if (partiesEnCours.length > 0) {
+      const erreur = new Error(
+        'Tu possèdes déjà une partie en cours. Reprends-la avant d’en créer une nouvelle.'
+      );
+
+      erreur.status = 409;
+      throw erreur;
+    }
+
+    // Créer la nouvelle partie
     const idPartie = await partieModel.creer(
       idUtilisateur,
       connexion
