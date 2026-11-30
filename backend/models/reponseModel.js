@@ -2,24 +2,37 @@
 const pool = require('../config/db');
 
 // Enregistrer une réponse donnée par le joueur
+
 const creer = async (
   idPartie,
   idQuestion,
   reponseDonnee,
   estCorrecte,
   idJokerUtilise = null,
+  secondeChanceEnAttente = false,
+  reponse5050 = null,
   connexion = pool
 ) => {
   const [resultat] = await connexion.query(
     `INSERT INTO reponse_enregistre
-      (id_partie, id_question, reponse_donnee, est_correcte, id_joker_utilise)
-     VALUES (?, ?, ?, ?, ?)`,
+      (
+        id_partie,
+        id_question,
+        reponse_donnee,
+        est_correcte,
+        id_joker_utilise,
+        seconde_chance_en_attente,
+        reponse_50_50
+      )
+     VALUES (?, ?, ?, ?, ?, ?, ?)`,
     [
       idPartie,
       idQuestion,
       reponseDonnee,
       estCorrecte ? 1 : 0,
-      idJokerUtilise
+      idJokerUtilise,
+      secondeChanceEnAttente ? 1 : 0,
+      reponse5050
     ]
   );
 
@@ -39,12 +52,14 @@ const trouverParId = async (idReponse) => {
 };
 
 // Récupérer toutes les réponses d'une partie
-const trouverParPartie = async (idPartie) => {
-  const [lignes] = await pool.query(
-    `SELECT *
-     FROM reponse_enregistre
-     WHERE id_partie = ?
-     ORDER BY date_reponse ASC`,
+const trouverParPartie = async (idPartie, connexion = pool) => {
+  const [lignes] = await connexion.query(
+    `SELECT r.*, j.nom AS nom_joker
+     FROM reponse_enregistre r
+     LEFT JOIN joker j
+       ON r.id_joker_utilise = j.id_joker
+     WHERE r.id_partie = ?
+     ORDER BY r.date_reponse ASC`,
     [idPartie]
   );
 
@@ -52,8 +67,12 @@ const trouverParPartie = async (idPartie) => {
 };
 
 // Récupérer la réponse donnée à une question précise
-const trouverParPartieEtQuestion = async (idPartie, idQuestion) => {
-  const [lignes] = await pool.query(
+const trouverParPartieEtQuestion = async (
+  idPartie,
+  idQuestion,
+  connexion = pool
+) => {
+  const [lignes] = await connexion.query(
     `SELECT *
      FROM reponse_enregistre
      WHERE id_partie = ?
@@ -64,19 +83,25 @@ const trouverParPartieEtQuestion = async (idPartie, idQuestion) => {
   return lignes[0] || null;
 };
 
-// Modifier une réponse déjà enregistrée
+// Modifier une réponse, notamment après une Seconde chance
+
 const modifier = async (
   idPartie,
   idQuestion,
   reponseDonnee,
   estCorrecte,
-  idJokerUtilise = null
+  idJokerUtilise = null,
+  secondeChanceEnAttente = false,
+  reponse5050 = null,
+  connexion = pool
 ) => {
-  const [resultat] = await pool.query(
+  const [resultat] = await connexion.query(
     `UPDATE reponse_enregistre
      SET reponse_donnee = ?,
          est_correcte = ?,
          id_joker_utilise = ?,
+         seconde_chance_en_attente = ?,
+         reponse_50_50 = ?,
          date_reponse = CURRENT_TIMESTAMP
      WHERE id_partie = ?
      AND id_question = ?`,
@@ -84,6 +109,8 @@ const modifier = async (
       reponseDonnee,
       estCorrecte ? 1 : 0,
       idJokerUtilise,
+      secondeChanceEnAttente ? 1 : 0,
+      reponse5050,
       idPartie,
       idQuestion
     ]
@@ -92,41 +119,62 @@ const modifier = async (
   return resultat.affectedRows;
 };
 
-// Compter les bonnes réponses d'une catégorie
-const compterBonnesReponses = async (idPartie, idCategorie) => {
-  const [lignes] = await pool.query(
+
+// Compter les bonnes réponses parmi les 19 premières questions
+const compterBonnesReponses = async (
+  idPartie,
+  idCategorie,
+  connexion = pool
+) => {
+  const [lignes] = await connexion.query(
     `SELECT COUNT(*) AS total
      FROM reponse_enregistre r
      INNER JOIN question q
        ON r.id_question = q.id_question
      WHERE r.id_partie = ?
      AND q.id_categorie = ?
-     AND r.est_correcte = 1`,
-    [idPartie, idCategorie]
+     AND r.est_correcte = 1
+     AND r.seconde_chance_en_attente = 0
+     AND q.id_question <> (
+       SELECT id_question
+       FROM question
+       WHERE id_categorie = ?
+       ORDER BY id_question DESC
+       LIMIT 1
+     )`,
+    [idPartie, idCategorie, idCategorie]
   );
 
   return lignes[0].total;
 };
 
-// Compter les réponses enregistrées dans une catégorie
+// Compter les questions réellement terminées dans une catégorie
 const compterReponsesParPartieEtCategorie = async (
   idPartie,
-  idCategorie
+  idCategorie,
+  connexion = pool
 ) => {
-  const [lignes] = await pool.query(
+  const [lignes] = await connexion.query(
     `SELECT COUNT(*) AS total
      FROM reponse_enregistre r
      INNER JOIN question q
        ON r.id_question = q.id_question
+     LEFT JOIN joker j
+       ON r.id_joker_utilise = j.id_joker
      WHERE r.id_partie = ?
-     AND q.id_categorie = ?`,
+     AND q.id_categorie = ?
+     AND r.seconde_chance_en_attente = 0
+     AND (
+       r.reponse_donnee IS NOT NULL
+       OR j.nom = 'Passer'
+     )`,
     [idPartie, idCategorie]
   );
 
   return lignes[0].total;
 };
 
-// Supprimer les réponses d'une catégorie pour recommencer sa progression
+// Supprimer les réponses d'une catégorie lors d'un recommencement
 const supprimerParPartieEtCategorie = async (
   idPartie,
   idCategorie,
