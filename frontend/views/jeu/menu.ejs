@@ -1,22 +1,176 @@
 
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Clavier d'Or - Menu</title>
-</head>
-<body>
-  <h1>Bienvenue sur Clavier d'Or</h1>
+<%# Tableau de bord principal du joueur. %>
 
-  <p>
-    Bonjour <%= utilisateur.nom %> !
-  </p>
+<div class="dashboard">
 
-  <p>Bienvenue dans ton espace joueur.</p>
+    <!-- Barre de navigation -->
+    <header class="dashboard-header">
+        <div class="dashboard-header-inner">
 
-  <form action="/deconnexion" method="POST">
-    <button type="submit">Se déconnecter</button>
-  </form>
-</body>
-</html>
+            <a href="/menu" class="dashboard-brand">
+                <span class="brand-symbol">K</span>
+                <span>CLAVIER <strong>D'OR</strong></span>
+            </a>
+
+            <div class="dashboard-user">
+                <span class="user-avatar">
+                    <%= utilisateur.nom.charAt(0).toUpperCase() %>
+                </span>
+
+                <span class="user-name">
+                    <%= utilisateur.nom %>
+                </span>
+
+                <form action="/deconnexion" method="POST">
+                    <button type="submit" class="logout-button">
+                        Déconnexion
+                    </button>
+                </form>
+            </div>
+
+        </div>
+    </header>
+
+    <!-- Contenu principal -->
+    <main class="dashboard-main">
+
+        <!-- Bienvenue -->
+        <section class="welcome-section">
+            <div>
+                <span class="section-eyebrow">ESPACE JOUEUR</span>
+
+                <h1>
+                    Bonjour,
+                    <span class="highlight">
+                        <%= utilisateur.nom %>
+                    </span>
+                </h1>
+
+                <p>
+                    Prêt à relever de nouveaux défis et à enrichir tes connaissances ?
+                </p>
+            </div>
+
+            <div class="welcome-decoration" aria-hidden="true">
+                <span>KO</span>
+            </div>
+        </section>
+
+        <!-- Reprendre une partie en cours -->
+        <% if (partieEnCours) { %>
+
+            <section class="resume-section">
+
+                <div class="resume-card">
+
+                    <div class="resume-content">
+                        <span class="section-eyebrow">
+                            PARTIE EN COURS
+                        </span>
+
+                        <h2>Reprends là où tu t'es arrêté</h2>
+
+                        <p>
+                            Ta progression est sauvegardée.
+                            Tu peux continuer ta partie.
+                        </p>
+                    </div>
+
+                    <a
+                        href="/jeu/<%= partieEnCours.id_partie %>"
+                        class="resume-button"
+                    >
+                        Reprendre ma partie
+                    </a>
+
+                </div>
+
+            </section>
+
+        <% } else { %>
+
+            <section class="resume-section">
+                <form action="/jeu/nouvelle-partie" method="POST">
+                    <button type="submit" class="resume-button">
+                        Commencer une nouvelle partie
+                    </button>
+                </form>
+            </section>
+
+        <% } %>
+
+        <!-- Catégories -->
+        <section class="categories-section">
+
+            <div class="section-heading">
+                <div>
+                    <span class="section-eyebrow">À TOI DE JOUER</span>
+                    <h2>Choisis ta catégorie</h2>
+                    <p>
+                        Découvre les catégories disponibles dans le jeu.
+                    </p>
+                </div>
+            </div>
+
+            <div class="categories-grid">
+
+                <% if (categories.length === 0) { %>
+
+                    <p>Aucune catégorie n'est disponible pour le moment.</p>
+
+                <% } else { %>
+
+                    <% categories.forEach(categorie => { %>
+
+                        <% if (partieEnCours) { %>
+
+                            <a
+                                href="/jeu/<%= partieEnCours.id_partie %>/categorie/<%= categorie.id_categorie %>"
+                                class="category-card category-card-active"
+                            >
+
+                                <div class="category-card-top">
+                                    <span class="category-number">
+                                        <%= categorie.id_categorie %>
+                                    </span>
+                                </div>
+
+                                <div class="category-card-content">
+                                    <h3><%= categorie.nom %></h3>
+                                </div>
+
+                            </a>
+
+                        <% } else { %>
+
+                            <article class="category-card category-card-disabled">
+
+                                <div class="category-card-top">
+                                    <span class="category-number">
+                                        <%= categorie.id_categorie %>
+                                    </span>
+                                </div>
+
+                                <div class="category-card-content">
+                                    <h3><%= categorie.nom %></h3>
+                                </div>
+
+                            </article>
+
+                        <% } %>
+
+                    <% }) %>
+
+                <% } %>
+
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Pied de page -->
+    <footer class="dashboard-footer">
+        <p>Clavier d'Or — Entraîne ton esprit, maîtrise tes connaissances.</p>
+    </footer>
+
+</div>
