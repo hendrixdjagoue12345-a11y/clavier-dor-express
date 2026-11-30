@@ -14,9 +14,11 @@ const initialiser = async (idProgression, connexion = pool) => {
   return resultat.affectedRows;
 };
 
-// Récupérer les jokers d'une progression
-const trouverParProgression = async (idProgression) => {
-  const [lignes] = await pool.query(
+const trouverParProgression = async (
+  idProgression,
+  connexion = pool
+) => {
+  const [lignes] = await connexion.query(
     `SELECT
        pj.id_progression_joker,
        pj.id_progression,
@@ -35,9 +37,12 @@ const trouverParProgression = async (idProgression) => {
   return lignes;
 };
 
-// Récupérer un joker précis d'une progression
-const trouverParProgressionEtJoker = async (idProgression, idJoker) => {
-  const [lignes] = await pool.query(
+const trouverParProgressionEtJoker = async (
+  idProgression,
+  idJoker,
+  connexion = pool
+) => {
+  const [lignes] = await connexion.query(
     `SELECT *
      FROM progression_joker
      WHERE id_progression = ?
