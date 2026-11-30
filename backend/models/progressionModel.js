@@ -37,9 +37,14 @@ const trouverParPartie = async (idPartie) => {
   return lignes;
 };
 
-// Récupérer la progression d'une catégorie dans une partie
-const trouverParPartieEtCategorie = async (idPartie, idCategorie) => {
-  const [lignes] = await pool.query(
+
+ // Récupérer la progression d'une catégorie dans une partie
+const trouverParPartieEtCategorie = async (
+  idPartie,
+  idCategorie,
+  connexion = pool
+) => {
+  const [lignes] = await connexion.query(
     `SELECT *
      FROM progression
      WHERE id_partie = ?
