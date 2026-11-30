@@ -22,7 +22,12 @@
                 </p>
             <% } %>
 
-            <form action="/inscription" method="POST" class="form">
+            <form
+                action="/inscription"
+                method="POST"
+                class="form"
+                id="inscription-form"
+            >
 
                 <div class="form-group">
                     <label for="nom" class="form-label">
@@ -73,12 +78,42 @@
                         minlength="8"
                         required
                     >
+
                     <small class="form-hint">
                         8 caractères minimum.
                     </small>
                 </div>
 
-                <button type="submit" class="btn btn-primary btn-full">
+                <div class="form-group">
+                    <label
+                        for="confirmation_mot_de_passe"
+                        class="form-label"
+                    >
+                        Confirmer le mot de passe
+                    </label>
+
+                    <input
+                        type="password"
+                        id="confirmation_mot_de_passe"
+                        name="confirmation_mot_de_passe"
+                        class="form-input"
+                        placeholder="Confirme ton mot de passe"
+                        autocomplete="new-password"
+                        minlength="8"
+                        required
+                    >
+
+                    <small
+                        class="form-hint"
+                        id="password-match-message"
+                        aria-live="polite"
+                    ></small>
+                </div>
+
+                <button
+                    type="submit"
+                    class="btn btn-primary btn-full"
+                >
                     Créer mon compte
                 </button>
 
