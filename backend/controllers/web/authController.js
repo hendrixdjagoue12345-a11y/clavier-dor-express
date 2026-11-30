@@ -1,4 +1,4 @@
-
+﻿
 const authService = require('../../services/authService');
 
 // Options communes des cookies
@@ -14,6 +14,7 @@ exports.afficherFormulaireInscription = (req, res) => {
   res.render('auth/inscription', {
     titre: "Inscription - Clavier d'Or",
     fichierCss: '/css/pages/auth.css',
+    fichierJs: '/js/auth.js',
     erreur: null,
     nom: '',
     email: '',
@@ -23,7 +24,43 @@ exports.afficherFormulaireInscription = (req, res) => {
 // Traiter l'inscription
 
 exports.inscrire = async (req, res, next) => {
-  const { nom, email, mot_de_passe: motDePasse } = req.body;
+  const nom = req.body.nom?.trim();
+  const email = req.body.email?.trim().toLowerCase();
+  const motDePasse = req.body.mot_de_passe;
+  const confirmationMotDePasse = req.body.confirmation_mot_de_passe;
+
+  // PrÃ©parer les donnÃ©es nÃ©cessaires au rÃ©affichage du formulaire
+  const donneesInscription = {
+    titre: "Inscription - Clavier d'Or",
+    fichierCss: '/css/pages/auth.css',
+    fichierJs: '/js/auth.js',
+    nom: nom || '',
+    email: email || '',
+  };
+
+  // VÃ©rifier les champs obligatoires
+  if (!nom || !email || !motDePasse || !confirmationMotDePasse) {
+    return res.status(400).render('auth/inscription', {
+      ...donneesInscription,
+      erreur: 'Tous les champs sont obligatoires.',
+    });
+  }
+
+  // VÃ©rifier la longueur du mot de passe
+  if (motDePasse.length < 8) {
+    return res.status(400).render('auth/inscription', {
+      ...donneesInscription,
+      erreur: 'Le mot de passe doit contenir au moins 8 caractÃ¨res.',
+    });
+  }
+
+  // VÃ©rifier la confirmation du mot de passe
+  if (motDePasse !== confirmationMotDePasse) {
+    return res.status(400).render('auth/inscription', {
+      ...donneesInscription,
+      erreur: 'Les mots de passe ne correspondent pas.',
+    });
+  }
 
   try {
     await authService.inscrire(nom, email, motDePasse);
@@ -35,11 +72,8 @@ exports.inscrire = async (req, res, next) => {
       erreur.code === 'ER_DUP_ENTRY'
     ) {
       return res.status(409).render('auth/inscription', {
-        titre: "Inscription - Clavier d'Or",
-        fichierCss: '/css/pages/auth.css',
-        erreur: 'Cette adresse e-mail est déjà utilisée.',
-        nom,
-        email,
+        ...donneesInscription,
+        erreur: 'Cette adresse e-mail est déjà utilisée.'
       });
     }
 
@@ -53,6 +87,7 @@ exports.afficherFormulaireConnexion = (req, res) => {
   res.render('auth/connexion', {
     titre: "Connexion - Clavier d'Or",
     fichierCss: '/css/pages/auth.css',
+    fichierJs: '/js/auth.js',
     erreur: null,
     email: '',
   });
@@ -67,13 +102,14 @@ exports.connecter = async (req, res, next) => {
     return res.status(400).render('auth/connexion', {
       titre: "Connexion - Clavier d'Or",
       fichierCss: '/css/pages/auth.css',
+      fichierJs: '/js/auth.js',
       erreur: 'Tous les champs sont obligatoires.',
       email: email || '',
     });
   }
 
   try {
-    // Vérifier les identifiants et récupérer les tokens
+    // VÃ©rifier les identifiants et rÃ©cupÃ©rer les tokens
     const { accessToken, refreshToken } =
       await authService.connecter(email, motDePasse);
 
@@ -94,6 +130,7 @@ exports.connecter = async (req, res, next) => {
       return res.status(401).render('auth/connexion', {
         titre: "Connexion - Clavier d'Or",
         fichierCss: '/css/pages/auth.css',
+        fichierJs: '/js/auth.js',
         erreur: 'Adresse e-mail ou mot de passe incorrect.',
         email,
       });
@@ -114,7 +151,7 @@ exports.renouveler = async (req, res) => {
   }
 
   try {
-    // Vérifier l'ancien Refresh Token et effectuer sa rotation
+    // VÃ©rifier l'ancien Refresh Token et effectuer sa rotation
     const { accessToken, refreshToken: nouveauRefreshToken } =
       await authService.renouveler(refreshToken);
 
@@ -124,7 +161,7 @@ exports.renouveler = async (req, res) => {
       maxAge: 30 * 60 * 1000,
     });
 
-    // Remplacer également le cookie Refresh Token
+    // Remplacer Ã©galement le cookie Refresh Token
     res.cookie('refreshToken', nouveauRefreshToken, {
       ...optionsCookies,
       maxAge: 60 * 60 * 1000,
@@ -140,12 +177,12 @@ exports.renouveler = async (req, res) => {
   }
 };
 
-// Déconnecter l'utilisateur
+// DÃ©connecter l'utilisateur
 exports.deconnecter = async (req, res, next) => {
   const refreshToken = req.cookies?.refreshToken;
 
   try {
-    // Révoquer le Refresh Token dans la base de données
+    // RÃ©voquer le Refresh Token dans la base de donnÃ©es
     await authService.deconnecter(refreshToken);
 
     // Supprimer les cookies du navigateur
