@@ -14,6 +14,7 @@ require('dotenv').config({
 // Importer les routes Web
 const authRoutes = require('./routes/web/authRoutes');
 const menuRoutes = require('./routes/web/menuRoutes');
+const jeuRoutes = require('./routes/web/jeuRoutes');
 
 // Importer les routes API pour l'application mobile
 const authApiRoutes = require('./routes/api/authApiRoutes');
@@ -49,6 +50,7 @@ app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 // Enregistrer les routes Web
 app.use('/', authRoutes);
 app.use('/', menuRoutes);
+app.use('/', jeuRoutes);
 
 // Enregistrer les routes API pour l'application mobile
 app.use('/api/auth', authApiRoutes);
