@@ -2,18 +2,31 @@
 const reponseModel = require('../models/reponseModel');
 const questionModel = require('../models/questionModel');
 const progressionModel = require('../models/progressionModel');
+const pool = require('../config/db');
 
 // Calculer le score d'une catégorie
-const calculerScoreCategorie = async (idPartie, idCategorie) => {
+const calculerScoreCategorie = async (
+  idPartie,
+  idCategorie,
+  connexion = pool
+) => {
   return await reponseModel.compterBonnesReponses(
     idPartie,
-    idCategorie
+    idCategorie,
+    connexion
   );
 };
 
 // Vérifier si les 19 premières questions ont toutes été traitées
-const verifierQuestionsAvantBoss = async (idPartie, idCategorie) => {
-  const questions = await questionModel.trouverParCategorie(idCategorie);
+const verifierQuestionsAvantBoss = async (
+  idPartie,
+  idCategorie,
+  connexion = pool
+) => {
+  const questions = await questionModel.trouverParCategorie(
+    idCategorie,
+    connexion
+  );
 
   if (questions.length !== 20) {
     throw new Error(
@@ -21,45 +34,66 @@ const verifierQuestionsAvantBoss = async (idPartie, idCategorie) => {
     );
   }
 
-  const reponsesEnregistrees =
-    await reponseModel.compterReponsesParPartieEtCategorie(
-      idPartie,
-      idCategorie
-    );
-
-  // Le boss ne fait pas partie des 19 premières questions.
-  // On vérifie précisément les réponses à ces 19 questions.
-  const reponses = await reponseModel.trouverParPartie(idPartie);
+  const reponses = await reponseModel.trouverParPartie(
+    idPartie,
+    connexion
+  );
 
   const questionsAvantBoss = questions.slice(0, 19);
+  const questionsTerminees = new Set();
+  reponses.forEach((reponse) => {
 
-  const totalReponsesAvantBoss = reponses.filter((reponse) =>
-    questionsAvantBoss.some(
+    const questionAvantBoss = questionsAvantBoss.some(
       (question) =>
         Number(question.id_question) === Number(reponse.id_question)
-    )
-  ).length;
+    );
+
+    const secondeChanceEnAttente =
+      Number(reponse.seconde_chance_en_attente) === 1;
+
+    const reponseEnregistree =
+      reponse.reponse_donnee !== null;
+
+    const questionPasse = reponse.nom_joker === 'Passer';
+
+    if (
+      questionAvantBoss &&
+      !secondeChanceEnAttente &&
+      (reponseEnregistree || questionPasse)
+    ) {
+      questionsTerminees.add(Number(reponse.id_question));
+    }
+    
+  });
 
   return {
     totalQuestions: questionsAvantBoss.length,
-    totalReponses: totalReponsesAvantBoss,
-    terminees: totalReponsesAvantBoss === 19,
-    totalReponsesCategorie: reponsesEnregistrees,
+    totalReponses: questionsTerminees.size,
+    terminees: questionsTerminees.size === 19,
   };
 };
 
 // Vérifier si le joueur peut accéder au boss
-const verifierAccesBoss = async (idPartie, idCategorie) => {
+const verifierAccesBoss = async (
+  idPartie,
+  idCategorie,
+  connexion = pool
+) => {
   const verification = await verifierQuestionsAvantBoss(
     idPartie,
-    idCategorie
+    idCategorie,
+    connexion
   );
 
   if (!verification.terminees) {
     return false;
   }
 
-  const score = await calculerScoreCategorie(idPartie, idCategorie);
+  const score = await calculerScoreCategorie(
+    idPartie,
+    idCategorie,
+    connexion
+  );
 
   return score >= 15;
 };
@@ -67,28 +101,40 @@ const verifierAccesBoss = async (idPartie, idCategorie) => {
 // Déterminer si la catégorie doit être recommencée
 const verifierRecommencementCategorie = async (
   idPartie,
-  idCategorie
+  idCategorie,
+  connexion = pool
 ) => {
   const verification = await verifierQuestionsAvantBoss(
     idPartie,
-    idCategorie
+    idCategorie,
+    connexion
   );
 
   if (!verification.terminees) {
     return false;
   }
 
-  const score = await calculerScoreCategorie(idPartie, idCategorie);
+  const score = await calculerScoreCategorie(
+    idPartie,
+    idCategorie,
+    connexion
+  );
 
   return score < 15;
 };
 
-// Enregistrer le score dans la progression
-const actualiserScoreCategorie = async (idPartie, idCategorie) => {
-  const progression = await progressionModel.trouverParPartieEtCategorie(
-    idPartie,
-    idCategorie
-  );
+// Enregistrer le score final d'une catégorie
+const actualiserScoreCategorie = async (
+  idPartie,
+  idCategorie,
+  connexion = pool
+) => {
+  const progression =
+    await progressionModel.trouverParPartieEtCategorie(
+      idPartie,
+      idCategorie,
+      connexion
+    );
 
   if (!progression) {
     const erreur = new Error('Progression de catégorie introuvable.');
@@ -96,14 +142,22 @@ const actualiserScoreCategorie = async (idPartie, idCategorie) => {
     throw erreur;
   }
 
-  const score = await calculerScoreCategorie(idPartie, idCategorie);
+  const scoreAvantBoss = await calculerScoreCategorie(
+    idPartie,
+    idCategorie,
+    connexion
+  );
+
+  const scoreFinal =
+    scoreAvantBoss + (Number(progression.boss_vaincu) === 1 ? 1 : 0);
 
   await progressionModel.modifierScore(
     progression.id_progression,
-    score
+    scoreFinal,
+    connexion
   );
 
-  return score;
+  return scoreFinal;
 };
 
 module.exports = {
