@@ -31,6 +31,21 @@ const trouverParId = async (id) => {
   return utilisateurs[0] || null;
 };
 
+
+// Verrouiller un utilisateur pendant une transaction
+const verrouillerParId = async (id, connexion = pool) => {
+  const [utilisateurs] = await connexion.query(
+    `SELECT id_utilisateur
+     FROM utilisateur
+     WHERE id_utilisateur = ?
+     FOR UPDATE`,
+    [id]
+  );
+
+  return utilisateurs[0] || null;
+};
+
+
 // Vérifier si une adresse e-mail est déjà utilisée
 const emailExiste = async (email) => {
   const [utilisateurs] = await pool.query(
@@ -56,6 +71,7 @@ const creer = async (nom, email, motDePasseHache, idRole) => {
 module.exports = {
   trouverParEmail,
   trouverParId,
+  verrouillerParId,
   emailExiste,
   creer,
 };

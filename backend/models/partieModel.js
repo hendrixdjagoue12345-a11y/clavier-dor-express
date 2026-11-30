@@ -24,6 +24,19 @@ const trouverParId = async (idPartie) => {
   return lignes[0] || null;
 };
 
+// Verrouiller une partie pendant une transaction
+const verrouillerParId = async (idPartie, connexion = pool) => {
+  const [lignes] = await connexion.query(
+    `SELECT *
+     FROM partie
+     WHERE id_partie = ?
+     FOR UPDATE`,
+    [idPartie]
+  );
+
+  return lignes[0] || null;
+};
+
 // Récupérer toutes les parties d'un utilisateur
 const trouverParUtilisateur = async (idUtilisateur) => {
   const [lignes] = await pool.query(
@@ -39,8 +52,11 @@ const trouverParUtilisateur = async (idUtilisateur) => {
 };
 
 // Récupérer les parties en cours d'un utilisateur
-const trouverEnCoursParUtilisateur = async (idUtilisateur) => {
-  const [lignes] = await pool.query(
+const trouverEnCoursParUtilisateur = async (
+  idUtilisateur,
+  connexion = pool
+) => {
+  const [lignes] = await connexion.query(
     `SELECT *
      FROM partie
      WHERE id_utilisateur = ?
@@ -57,6 +73,19 @@ const sauvegarder = async (idPartie) => {
   const [resultat] = await pool.query(
     `UPDATE partie
      SET date_derniere_sauvegarde = CURRENT_TIMESTAMP
+     WHERE id_partie = ?
+     AND statut = 'en_cours'`,
+    [idPartie]
+  );
+
+  return resultat.affectedRows > 0;
+};
+
+// Enregistrer la date de début lors de la première réponse
+const demarrer = async (idPartie, connexion = pool) => {
+  const [resultat] = await connexion.query(
+    `UPDATE partie
+     SET date_debut = COALESCE(date_debut, CURRENT_TIMESTAMP)
      WHERE id_partie = ?
      AND statut = 'en_cours'`,
     [idPartie]
@@ -82,8 +111,10 @@ const terminer = async (idPartie) => {
 module.exports = {
   creer,
   trouverParId,
+  verrouillerParId,
   trouverParUtilisateur,
   trouverEnCoursParUtilisateur,
   sauvegarder,
+  demarrer,
   terminer,
 };
