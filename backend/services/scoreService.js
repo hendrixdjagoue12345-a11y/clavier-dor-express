@@ -3,6 +3,8 @@ const reponseModel = require('../models/reponseModel');
 const questionModel = require('../models/questionModel');
 const progressionModel = require('../models/progressionModel');
 const pool = require('../config/db');
+const { erreurMetier } = require('../utils/erreurs');
+const { QUESTIONS_PAR_CATEGORIE, NB_QUESTIONS_AVANT_BOSS, SEUIL_BOSS, JOKERS } = require('../config/regles');
 
 // Calculer le score d'une catégorie
 const calculerScoreCategorie = async (
@@ -28,9 +30,9 @@ const verifierQuestionsAvantBoss = async (
     connexion
   );
 
-  if (questions.length !== 20) {
+  if (questions.length !== QUESTIONS_PAR_CATEGORIE) {
     throw new Error(
-      'Cette catégorie doit contenir exactement 20 questions.'
+      `Cette catégorie doit contenir exactement ${QUESTIONS_PAR_CATEGORIE} questions.`
     );
   }
 
@@ -39,7 +41,7 @@ const verifierQuestionsAvantBoss = async (
     connexion
   );
 
-  const questionsAvantBoss = questions.slice(0, 19);
+  const questionsAvantBoss = questions.slice(0, NB_QUESTIONS_AVANT_BOSS);
   const questionsTerminees = new Set();
   reponses.forEach((reponse) => {
 
@@ -54,7 +56,7 @@ const verifierQuestionsAvantBoss = async (
     const reponseEnregistree =
       reponse.reponse_donnee !== null;
 
-    const questionPasse = reponse.nom_joker === 'Passer';
+    const questionPasse = reponse.nom_joker === JOKERS.PASSER;
 
     if (
       questionAvantBoss &&
@@ -69,7 +71,7 @@ const verifierQuestionsAvantBoss = async (
   return {
     totalQuestions: questionsAvantBoss.length,
     totalReponses: questionsTerminees.size,
-    terminees: questionsTerminees.size === 19,
+    terminees: questionsTerminees.size === NB_QUESTIONS_AVANT_BOSS,
   };
 };
 
@@ -95,7 +97,7 @@ const verifierAccesBoss = async (
     connexion
   );
 
-  return score >= 15;
+  return score >= SEUIL_BOSS;
 };
 
 // Déterminer si la catégorie doit être recommencée
@@ -120,7 +122,7 @@ const verifierRecommencementCategorie = async (
     connexion
   );
 
-  return score < 15;
+  return score < SEUIL_BOSS;
 };
 
 // Enregistrer le score final d'une catégorie
@@ -137,9 +139,7 @@ const actualiserScoreCategorie = async (
     );
 
   if (!progression) {
-    const erreur = new Error('Progression de catégorie introuvable.');
-    erreur.status = 404;
-    throw erreur;
+    throw erreurMetier('Progression de catégorie introuvable.', 404);
   }
 
   const scoreAvantBoss = await calculerScoreCategorie(
