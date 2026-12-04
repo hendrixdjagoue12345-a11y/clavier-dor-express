@@ -8,6 +8,7 @@ const progressionModel = require('../models/progressionModel');
 const reponseValidationService = require('./reponseValidationService');
 
 const scoreService = require('./scoreService');
+const { erreurMetier } = require('../utils/erreurs');
 
 // Enregistrer une réponse
 const enregistrerReponse = async ({
@@ -32,7 +33,7 @@ const enregistrerReponse = async ({
       Number(partie.id_utilisateur) !== Number(idUtilisateur) ||
       partie.statut !== 'en_cours'
     ) {
-      throw new Error('Partie inaccessible ou terminée.');
+      throw erreurMetier('Partie inaccessible ou terminée.', 404);
     }
 
     const progression =
@@ -43,7 +44,7 @@ const enregistrerReponse = async ({
       );
 
     if (!progression) {
-      throw new Error('Progression introuvable.');
+      throw erreurMetier('Progression introuvable.', 404);
     }
 
     const verification =
@@ -55,7 +56,7 @@ const enregistrerReponse = async ({
         );
 
         if (verification.estBoss) {
-            throw new Error('Cette question doit être traitée comme un boss.');
+            throw erreurMetier('Cette question doit être traitée comme un boss.', 400);
         }
 
     const existante =
@@ -73,13 +74,13 @@ const enregistrerReponse = async ({
       Number(existante?.seconde_chance_en_attente) === 1;
 
     if (existante && !joker5050EnAttente && !secondeChanceEnAttente) {
-      throw new Error('Question déjà répondue.');
+      throw erreurMetier('Question déjà répondue.', 400);
     }
 
     const choix = String(reponse).toLowerCase();
 
     if (!['a', 'b', 'c', 'd'].includes(choix)) {
-      throw new Error('Réponse invalide.');
+      throw erreurMetier('Réponse invalide.', 400);
     }
 
     if (
@@ -89,7 +90,7 @@ const enregistrerReponse = async ({
         existante.reponse_50_50,
       ].includes(choix)
     ) {
-      throw new Error('Réponse non autorisée après le 50/50.');
+      throw erreurMetier('Réponse non autorisée après le 50/50.', 400);
     }
 
     const correcte = await questionModel.verifierReponse(
