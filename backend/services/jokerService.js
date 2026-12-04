@@ -8,6 +8,8 @@ const partieModel = require('../models/partieModel');
 const questionModel = require('../models/questionModel');
 const reponseModel = require('../models/reponseModel');
 const reponseValidationService = require('./reponseValidationService');
+const { erreurMetier } = require('../utils/erreurs');
+const { JOKERS } = require('../config/regles');
 
 // Récupérer les jokers disponibles pour une catégorie
 const trouverJokersCategorie = async (
@@ -22,9 +24,7 @@ const trouverJokersCategorie = async (
   );
 
   if (!progression) {
-    const erreur = new Error('Progression de catégorie introuvable.');
-    erreur.status = 404;
-    throw erreur;
+    throw erreurMetier('Progression de catégorie introuvable.', 404);
   }
 
   return await progressionJokerModel.trouverParProgression(
@@ -34,13 +34,12 @@ const trouverJokersCategorie = async (
 };
 
 // Activer le joker 50/50
-const activer5050 = async (
+const activer5050 = async ({
   idPartie,
   idCategorie,
   idQuestion,
-  idJoker,
-  idUtilisateur
-) => {
+  idUtilisateur,
+}) => {
   const connexion = await pool.getConnection();
   let transactionDemarree = false;
 
@@ -58,15 +57,11 @@ const activer5050 = async (
       !partie ||
       Number(partie.id_utilisateur) !== Number(idUtilisateur)
     ) {
-      const erreur = new Error('Partie introuvable.');
-      erreur.status = 404;
-      throw erreur;
+      throw erreurMetier('Partie introuvable.', 404);
     }
 
     if (partie.statut !== 'en_cours') {
-      const erreur = new Error('Cette partie est déjà terminée.');
-      erreur.status = 400;
-      throw erreur;
+      throw erreurMetier('Cette partie est déjà terminée.', 400);
     }
 
     // Vérifier la progression de la catégorie
@@ -78,9 +73,7 @@ const activer5050 = async (
       );
 
     if (!progression) {
-      const erreur = new Error('Progression de catégorie introuvable.');
-      erreur.status = 404;
-      throw erreur;
+      throw erreurMetier('Progression de catégorie introuvable.', 404);
     }
 
     // Vérifier l'ordre de la question et interdire le boss
@@ -93,9 +86,7 @@ const activer5050 = async (
     );
 
     if (verification.estBoss) {
-        throw new Error(
-            'Les jokers ne peuvent pas être utilisés sur le boss.'
-        );
+        throw erreurMetier('Les jokers ne peuvent pas être utilisés sur le boss.', 400);
     }
 
     // Vérifier qu'aucune réponse ou activation n'existe déjà
@@ -107,24 +98,19 @@ const activer5050 = async (
       );
 
     if (reponseExistante) {
-      const erreur = new Error(
-        'Un joker ou une réponse a déjà été enregistré pour cette question.'
-      );
-      erreur.status = 400;
-      throw erreur;
+      throw erreurMetier('Un joker ou une réponse a déjà été enregistré pour cette question.', 400);
     }
 
-    // Vérifier le joker demandé
-    const joker = await jokerModel.trouverParId(
-      idJoker,
-      connexion
+    // Retrouver le joker 50/50 par son nom : le client n'a pas à fournir son identifiant
+    const joker = (await jokerModel.trouverTous(connexion)).find(
+      (element) => element.nom === JOKERS.CINQUANTE_CINQUANTE
     );
 
-    if (!joker || joker.nom !== '50/50') {
-      const erreur = new Error('Joker 50/50 introuvable.');
-      erreur.status = 404;
-      throw erreur;
+    if (!joker) {
+      throw erreurMetier('Joker 50/50 introuvable.', 404);
     }
+
+    const idJoker = joker.id_joker;
 
     // Vérifier que le joker appartient à cette progression
     const jokerProgression =
@@ -135,17 +121,11 @@ const activer5050 = async (
       );
 
     if (!jokerProgression) {
-      const erreur = new Error(
-        'Ce joker ne fait pas partie de cette progression.'
-      );
-      erreur.status = 400;
-      throw erreur;
+      throw erreurMetier('Ce joker ne fait pas partie de cette progression.', 400);
     }
 
     if (Number(jokerProgression.quantite_restante) <= 0) {
-      const erreur = new Error('Ce joker a déjà été utilisé.');
-      erreur.status = 400;
-      throw erreur;
+      throw erreurMetier('Ce joker a déjà été utilisé.', 400);
     }
 
     // Récupérer la bonne réponse
@@ -174,9 +154,7 @@ const activer5050 = async (
     );
 
     if (!consomme) {
-      const erreur = new Error('Ce joker a déjà été utilisé.');
-      erreur.status = 400;
-      throw erreur;
+      throw erreurMetier('Ce joker a déjà été utilisé.', 400);
     }
 
     // Enregistrer l'activation du 50/50
@@ -244,7 +222,7 @@ const utiliserSecondeChance = async ({
       Number(partie.id_utilisateur) !== Number(idUtilisateur) ||
       partie.statut !== 'en_cours'
     ) {
-      throw new Error('Partie inaccessible ou terminée.');
+      throw erreurMetier('Partie inaccessible ou terminée.', 404);
     }
 
     const progression =
@@ -255,7 +233,7 @@ const utiliserSecondeChance = async ({
       );
 
     if (!progression) {
-      throw new Error('Progression introuvable.');
+      throw erreurMetier('Progression introuvable.', 404);
     }
 
     const verification =
@@ -267,9 +245,7 @@ const utiliserSecondeChance = async ({
       );
 
     if (verification.estBoss) {
-      throw new Error(
-        'Les jokers ne peuvent pas être utilisés sur le boss.'
-      );
+      throw erreurMetier('Les jokers ne peuvent pas être utilisés sur le boss.', 400);
     }
 
     const reponse = await reponseModel.trouverParPartieEtQuestion(
@@ -279,7 +255,7 @@ const utiliserSecondeChance = async ({
     );
 
     const joker = (await jokerModel.trouverTous(connexion)).find(
-      (element) => element.nom === 'Seconde chance'
+      (element) => element.nom === JOKERS.SECONDE_CHANCE
     );
 
     if (
@@ -290,7 +266,7 @@ const utiliserSecondeChance = async ({
       reponse.id_joker_utilise !== null ||
       !joker
     ) {
-      throw new Error('Seconde chance indisponible.');
+      throw erreurMetier('Seconde chance indisponible.', 400);
     }
 
     const consomme = await progressionJokerModel.consommer(
@@ -300,7 +276,7 @@ const utiliserSecondeChance = async ({
     );
 
     if (!consomme) {
-      throw new Error('Joker indisponible.');
+      throw erreurMetier('Joker indisponible.', 400);
     }
 
     await reponseModel.modifier(
@@ -354,7 +330,7 @@ const passerQuestion = async ({
       Number(partie.id_utilisateur) !== Number(idUtilisateur) ||
       partie.statut !== 'en_cours'
     ) {
-      throw new Error('Partie inaccessible ou terminée.');
+      throw erreurMetier('Partie inaccessible ou terminée.', 404);
     }
 
     const progression =
@@ -365,7 +341,7 @@ const passerQuestion = async ({
       );
 
     if (!progression) {
-      throw new Error('Progression introuvable.');
+      throw erreurMetier('Progression introuvable.', 404);
     }
 
     const verification =
@@ -377,9 +353,7 @@ const passerQuestion = async ({
       );
 
     if (verification.estBoss) {
-      throw new Error(
-        'Les jokers ne peuvent pas être utilisés sur le boss.'
-      );
+      throw erreurMetier('Les jokers ne peuvent pas être utilisés sur le boss.', 400);
     }
 
     const reponseExistante =
@@ -390,15 +364,15 @@ const passerQuestion = async ({
       );
 
     if (reponseExistante) {
-      throw new Error('Question déjà traitée.');
+      throw erreurMetier('Question déjà traitée.', 400);
     }
 
     const joker = (await jokerModel.trouverTous(connexion)).find(
-      (element) => element.nom === 'Passer'
+      (element) => element.nom === JOKERS.PASSER
     );
 
     if (!joker) {
-      throw new Error('Joker Passer introuvable.');
+      throw erreurMetier('Joker Passer introuvable.', 404);
     }
 
     const consomme = await progressionJokerModel.consommer(
@@ -408,7 +382,7 @@ const passerQuestion = async ({
     );
 
     if (!consomme) {
-      throw new Error('Joker Passer indisponible.');
+      throw erreurMetier('Joker Passer indisponible.', 400);
     }
 
     await reponseModel.creer(
