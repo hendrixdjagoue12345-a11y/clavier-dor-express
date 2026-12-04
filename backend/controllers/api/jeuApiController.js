@@ -1,5 +1,8 @@
 
 const jeuService = require('../../services/jeuService');
+const reponseService = require('../../services/reponseService');
+const jokerService = require('../../services/jokerService');
+const bossService = require('../../services/bossService');
 
 // Créer une nouvelle partie
 const creerPartie = async (req, res, next) => {
@@ -119,7 +122,70 @@ const terminerPartie = async (req, res, next) => {
   }
 };
 
+// Afficher une catégorie : questions, réponses, jokers et prochaine question
+const afficherCategorie = async (req, res, next) => {
+  try {
+    const donnees = await jeuService.trouverCategoriePartie(
+      Number(req.params.id),
+      Number(req.params.idCategorie),
+      req.utilisateur.id
+    );
+
+    return res.status(200).json({ succes: true, ...donnees });
+  } catch (erreur) {
+    return next(erreur);
+  }
+};
+
+// Construire les paramètres communs aux actions du joueur dans une catégorie
+const lireParametres = (req) => ({
+  idPartie: Number(req.params.id),
+  idCategorie: Number(req.params.idCategorie),
+  idQuestion: Number(req.body?.idQuestion),
+  idUtilisateur: req.utilisateur.id,
+  reponse: req.body?.reponse,
+});
+
+// Fabriquer un contrôleur à partir d'une action de service
+const creerAction = (action) => async (req, res, next) => {
+  try {
+    const resultat = await action(lireParametres(req));
+
+    return res.status(200).json({ succes: true, ...resultat });
+  } catch (erreur) {
+    return next(erreur);
+  }
+};
+
+// Recommencer une catégorie dont le score est inférieur à 15
+const recommencerCategorie = async (req, res, next) => {
+  try {
+    const resultat = await jeuService.recommencerCategorie(
+      Number(req.params.id),
+      Number(req.params.idCategorie),
+      req.utilisateur.id
+    );
+
+    return res.status(200).json({ succes: true, ...resultat });
+  } catch (erreur) {
+    return next(erreur);
+  }
+};
+
+const enregistrerReponse = creerAction(reponseService.enregistrerReponse);
+const repondreBoss = creerAction(bossService.repondreBoss);
+const activerJoker5050 = creerAction(jokerService.activer5050);
+const utiliserSecondeChance = creerAction(jokerService.utiliserSecondeChance);
+const passerQuestion = creerAction(jokerService.passerQuestion);
+
 module.exports = {
+  afficherCategorie,
+  recommencerCategorie,
+  enregistrerReponse,
+  repondreBoss,
+  activerJoker5050,
+  utiliserSecondeChance,
+  passerQuestion,
   creerPartie,
   trouverMesParties,
   trouverMesPartiesEnCours,
