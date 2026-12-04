@@ -1,6 +1,8 @@
 
 const questionModel = require('../models/questionModel');
 const reponseModel = require('../models/reponseModel');
+const { erreurMetier } = require('../utils/erreurs');
+const { QUESTIONS_PAR_CATEGORIE, INDEX_BOSS, JOKERS } = require('../config/regles');
 
 /**
  * Vérifie qu'une question appartient à la catégorie
@@ -17,8 +19,10 @@ const verifierOrdreQuestion = async (
     connexion
   );
 
-  if (questions.length !== 20) {
-    throw new Error('La catégorie ne contient pas 20 questions.');
+  if (questions.length !== QUESTIONS_PAR_CATEGORIE) {
+    throw new Error(
+      `La catégorie doit contenir ${QUESTIONS_PAR_CATEGORIE} questions.`
+    );
   }
 
   const indexQuestion = questions.findIndex(
@@ -27,7 +31,7 @@ const verifierOrdreQuestion = async (
   );
 
   if (indexQuestion === -1) {
-    throw new Error('Cette question ne fait pas partie de cette catégorie.');
+    throw erreurMetier('Cette question ne fait pas partie de cette catégorie.', 400);
   }
 
   const reponses = await reponseModel.trouverParPartie(
@@ -54,19 +58,17 @@ const verifierOrdreQuestion = async (
       Number(reponse.seconde_chance_en_attente) !== 1 &&
       (
         reponse.reponse_donnee !== null ||
-        reponse.nom_joker === 'Passer'
+        reponse.nom_joker === JOKERS.PASSER
       );
 
     if (!questionTerminee) {
-      throw new Error(
-        'Vous devez terminer les questions précédentes avant de continuer.'
-      );
+      throw erreurMetier('Vous devez terminer les questions précédentes avant de continuer.', 400);
     }
   }
 
   return {
     indexQuestion,
-    estBoss: indexQuestion === 19,
+    estBoss: indexQuestion === INDEX_BOSS,
     question: questions[indexQuestion]
   };
 };
