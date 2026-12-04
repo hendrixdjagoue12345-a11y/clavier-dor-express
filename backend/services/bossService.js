@@ -8,6 +8,8 @@ const progressionModel = require('../models/progressionModel');
 
 const scoreService = require('./scoreService');
 const reponseValidationService = require('./reponseValidationService');
+const { erreurMetier } = require('../utils/erreurs');
+const { NB_CATEGORIES } = require('../config/regles');
 
 // Répondre au boss
 const repondreBoss = async ({
@@ -33,7 +35,7 @@ const repondreBoss = async ({
       Number(partie.id_utilisateur) !== Number(idUtilisateur) ||
       partie.statut !== 'en_cours'
     ) {
-      throw new Error('Partie inaccessible ou terminée.');
+      throw erreurMetier('Partie inaccessible ou terminée.', 404);
     }
 
     // Vérifier la progression de la catégorie
@@ -45,7 +47,7 @@ const repondreBoss = async ({
       );
 
     if (!progression) {
-      throw new Error('Progression introuvable.');
+      throw erreurMetier('Progression introuvable.', 404);
     }
 
     // Vérifier que la question est bien le boss
@@ -59,25 +61,22 @@ const repondreBoss = async ({
       );
 
     if (!verification.estBoss) {
-      throw new Error('Question du boss invalide.');
+      throw erreurMetier('Question du boss invalide.', 400);
     }
 
     // Vérifier que le boss n'a pas déjà été vaincu
     if (Number(progression.boss_vaincu) === 1) {
-      throw new Error('Ce boss a déjà été vaincu.');
+      throw erreurMetier('Ce boss a déjà été vaincu.', 400);
     }
 
-    // Vérifier que le boss n'a pas déjà été tenté
+    // Une tentative précédente (forcément ratée) est autorisée : le boss se retente
+    // autant de fois que nécessaire jusqu'à la victoire
     const reponseExistante =
       await reponseModel.trouverParPartieEtQuestion(
         idPartie,
         idQuestion,
         connexion
       );
-
-    if (reponseExistante) {
-      throw new Error('Ce boss a déjà été tenté.');
-    }
 
     // Vérifier que le joueur a obtenu au moins 15 points
     const acces = await scoreService.verifierAccesBoss(
@@ -87,16 +86,14 @@ const repondreBoss = async ({
     );
 
     if (!acces) {
-      throw new Error(
-        'Vous ne remplissez pas les conditions pour affronter le boss.'
-      );
+      throw erreurMetier('Vous ne remplissez pas les conditions pour affronter le boss.', 400);
     }
 
     // Vérifier la réponse du joueur
     const choix = String(reponse).toLowerCase();
 
     if (!['a', 'b', 'c', 'd'].includes(choix)) {
-      throw new Error('Réponse invalide.');
+      throw erreurMetier('Réponse invalide.', 400);
     }
 
     const correcte = await questionModel.verifierReponse(
@@ -105,17 +102,30 @@ const repondreBoss = async ({
       connexion
     );
 
-    // Enregistrer la réponse du boss
-    await reponseModel.creer(
-      idPartie,
-      idQuestion,
-      choix,
-      correcte,
-      null,
-      false,
-      null,
-      connexion
-    );
+    // Enregistrer la réponse du boss (la tentative précédente est remplacée)
+    if (reponseExistante) {
+      await reponseModel.modifier(
+        idPartie,
+        idQuestion,
+        choix,
+        correcte,
+        null,
+        false,
+        null,
+        connexion
+      );
+    } else {
+      await reponseModel.creer(
+        idPartie,
+        idQuestion,
+        choix,
+        correcte,
+        null,
+        false,
+        null,
+        connexion
+      );
+    }
 
     // Enregistrer définitivement le résultat du boss
     await progressionModel.modifierBossVaincu(
@@ -126,6 +136,19 @@ const repondreBoss = async ({
 
     await partieModel.demarrer(idPartie, connexion);
 
+    // La partie se termine automatiquement quand les cinq boss sont vaincus :
+    // le joueur a terminé les 100 questions et remporte le Clavier d'Or
+    const bossVaincus = await progressionModel.compterBossVaincus(
+      idPartie,
+      connexion
+    );
+
+    const clavierDor = bossVaincus === NB_CATEGORIES;
+
+    if (clavierDor) {
+      await partieModel.terminer(idPartie, connexion);
+    }
+
     await connexion.commit();
 
     // Actualiser le score après validation de la transaction
@@ -134,12 +157,20 @@ const repondreBoss = async ({
       idCategorie
     );
 
+    let message = correcte
+      ? 'Félicitations ! Vous avez vaincu le boss.'
+      : 'Mauvaise réponse : le boss résiste. Vous pouvez le retenter.';
+
+    if (clavierDor) {
+      message = "Bravo ! Vous avez vaincu les cinq boss : le Clavier d'Or est à vous !";
+    }
+
     return {
       correcte,
       bossVaincu: correcte,
-      message: correcte
-        ? 'Félicitations ! Vous avez vaincu le boss.'
-        : 'Le boss vous a vaincu. Vous pouvez continuer les autres catégories.',
+      partieTerminee: clavierDor,
+      clavierDor,
+      message,
     };
   } catch (erreur) {
     await connexion.rollback();
