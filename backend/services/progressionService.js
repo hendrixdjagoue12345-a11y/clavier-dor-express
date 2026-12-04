@@ -7,6 +7,8 @@ const reponseModel = require('../models/reponseModel');
 const progressionJokerModel = require('../models/progressionJokerModel');
 const categorieModel = require('../models/categorieModel');
 const scoreService = require('./scoreService');
+const { erreurMetier } = require('../utils/erreurs');
+const { QUESTIONS_PAR_CATEGORIE, NB_QUESTIONS_AVANT_BOSS, INDEX_BOSS, JOKERS } = require('../config/regles');
 
 // Récupérer la progression d'une catégorie dans une partie
 const trouverProgressionCategorie = async (idPartie, idCategorie) => {
@@ -16,9 +18,7 @@ const trouverProgressionCategorie = async (idPartie, idCategorie) => {
   );
 
   if (!progression) {
-    const erreur = new Error('Progression de catégorie introuvable.');
-    erreur.status = 404;
-    throw erreur;
+    throw erreurMetier('Progression de catégorie introuvable.', 404);
   }
 
   return progression;
@@ -33,9 +33,9 @@ const trouverDonneesCategorie = async (idPartie, idCategorie) => {
 
   const questions = await questionModel.trouverParCategorie(idCategorie);
 
-  if (questions.length !== 20) {
+  if (questions.length !== QUESTIONS_PAR_CATEGORIE) {
     throw new Error(
-      'Cette catégorie doit contenir exactement 20 questions.'
+      `Cette catégorie doit contenir exactement ${QUESTIONS_PAR_CATEGORIE} questions.`
     );
   }
 
@@ -77,13 +77,11 @@ const trouverCategoriePartie = async (idPartie, idCategorie) => {
   );
 
   if (!categorie) {
-    const erreur = new Error('Catégorie introuvable.');
-    erreur.status = 404;
-    throw erreur;
+    throw erreurMetier('Catégorie introuvable.', 404);
   }
 
   // Identifier les 19 premières questions
-  const questionsAvantBoss = donnees.questions.slice(0, 19);
+  const questionsAvantBoss = donnees.questions.slice(0, NB_QUESTIONS_AVANT_BOSS);
 
   // Vérifier si une Seconde chance est en attente
   const secondeChanceEnAttente = donnees.reponses.some(
@@ -99,7 +97,7 @@ const trouverCategoriePartie = async (idPartie, idCategorie) => {
     reponse.reponse_donnee === null &&
     reponse.reponse_50_50 !== null;
 
-  const passerUtilise = reponse.nom_joker === 'Passer';
+  const passerUtilise = reponse.nom_joker === JOKERS.PASSER;
 
   return (
     !secondeChanceEnAttente &&
@@ -165,28 +163,56 @@ const trouverCategoriePartie = async (idPartie, idCategorie) => {
 
     });
   } else if (!doitRecommencer && accesBoss) {
-    const questionBoss = donnees.questions[19];
+    const questionBoss = donnees.questions[INDEX_BOSS];
 
-    const bossDejaRepondu = donnees.reponses.some(
-      (reponse) =>
-        Number(reponse.id_question) === Number(questionBoss.id_question)
-    );
-
-    if (!bossDejaRepondu) {
+    // Le boss reste proposé tant qu'il n'est pas vaincu (essais illimités)
+    if (Number(donnees.progression.boss_vaincu) !== 1) {
       prochaineQuestion = questionBoss;
     }
   }
+
+  // Si un 50/50 est en cours sur la prochaine question, renvoyer les deux choix restants
+  // (la bonne réponse et celle conservée), triés pour ne pas révéler laquelle est correcte
+  let reponsesDisponibles = null;
+
+  if (prochaineQuestion) {
+    const cinquanteCinquante = donnees.reponses.find(
+      (reponse) =>
+        Number(reponse.id_question) ===
+          Number(prochaineQuestion.id_question) &&
+        reponse.reponse_donnee === null &&
+        reponse.reponse_50_50 !== null &&
+        reponse.nom_joker === JOKERS.CINQUANTE_CINQUANTE
+    );
+
+    if (cinquanteCinquante) {
+      const bonneReponse = await questionModel.trouverBonneReponse(
+        prochaineQuestion.id_question
+      );
+
+      reponsesDisponibles = [
+        bonneReponse,
+        cinquanteCinquante.reponse_50_50,
+      ].sort();
+    }
+  }
+
+  // Ne jamais envoyer reponse_50_50 au client : c'est une mauvaise réponse connue
+  const reponsesPubliques = donnees.reponses.map(
+    ({ reponse_50_50, ...reponse }) => reponse
+  );
 
   return {
     categorie,
     progression: donnees.progression,
     questions: donnees.questions,
-    reponses: donnees.reponses,
+    reponses: reponsesPubliques,
     jokers: donnees.jokers,
     scoreAvantBoss,
     doitRecommencer,
     accesBoss,
     prochaineQuestion,
+    reponsesDisponibles,
   };
 };
 
@@ -199,11 +225,7 @@ const recommencerCategorie = async (idPartie, idCategorie) => {
     );
 
   if (!peutRecommencer) {
-    const erreur = new Error(
-      'Cette catégorie ne peut pas encore être recommencée.'
-    );
-    erreur.status = 400;
-    throw erreur;
+    throw erreurMetier('Cette catégorie ne peut pas encore être recommencée.', 400);
   }
 
   const progression = await trouverProgressionCategorie(
