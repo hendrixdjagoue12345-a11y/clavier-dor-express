@@ -4,14 +4,12 @@ const pool = require('../config/db');
 
 const partieModel = require('../models/partieModel');
 const categorieModel = require('../models/categorieModel');
-const questionModel = require('../models/questionModel');
-const reponseModel = require('../models/reponseModel');
 const progressionModel = require('../models/progressionModel');
 const progressionJokerModel = require('../models/progressionJokerModel');
-const jokerModel = require('../models/jokerModel');
 const progressionService = require('./progressionService');
-const scoreService = require('./scoreService');
 const utilisateurModel = require('../models/utilisateurModel');
+const { erreurMetier } = require('../utils/erreurs');
+const { NB_CATEGORIES } = require('../config/regles');
 
 
 // Créer une nouvelle partie avec ses progressions et ses jokers
@@ -19,7 +17,7 @@ const utilisateurModel = require('../models/utilisateurModel');
 const creerPartie = async (idUtilisateur) => {
   const categories = await categorieModel.trouverToutes();
 
-  if (categories.length !== 5) {
+  if (categories.length !== NB_CATEGORIES) {
     throw new Error(
       'Impossible de créer la partie : les cinq catégories sont requises.'
     );
@@ -39,9 +37,7 @@ const creerPartie = async (idUtilisateur) => {
     );
 
     if (!utilisateur) {
-      const erreur = new Error('Utilisateur introuvable.');
-      erreur.status = 404;
-      throw erreur;
+      throw erreurMetier('Utilisateur introuvable.', 404);
     }
 
     // Vérifier si une partie est déjà en cours
@@ -52,12 +48,7 @@ const creerPartie = async (idUtilisateur) => {
       );
 
     if (partiesEnCours.length > 0) {
-      const erreur = new Error(
-        'Tu possèdes déjà une partie en cours. Reprends-la avant d’en créer une nouvelle.'
-      );
-
-      erreur.status = 409;
-      throw erreur;
+      throw erreurMetier('Tu possèdes déjà une partie en cours. Reprends-la avant d’en créer une nouvelle.', 409);
     }
 
     // Créer la nouvelle partie
@@ -127,9 +118,7 @@ const trouverPartieUtilisateur = async (idPartie, idUtilisateur) => {
     !partie ||
     Number(partie.id_utilisateur) !== Number(idUtilisateur)
   ) {
-    const erreur = new Error('Partie introuvable.');
-    erreur.status = 404;
-    throw erreur;
+    throw erreurMetier('Partie introuvable.', 404);
   }
 
   const progressions = await progressionModel.trouverParPartie(idPartie);
@@ -145,9 +134,7 @@ const reprendrePartie = async (idPartie, idUtilisateur) => {
   const partie = await trouverPartieUtilisateur(idPartie, idUtilisateur);
 
   if (partie.statut !== 'en_cours') {
-    const erreur = new Error('Cette partie est déjà terminée.');
-    erreur.status = 400;
-    throw erreur;
+    throw erreurMetier('Cette partie est déjà terminée.', 400);
   }
 
   return partie;
@@ -178,11 +165,7 @@ const sauvegarderPartie = async (idPartie, idUtilisateur) => {
   const partie = await trouverPartieUtilisateur(idPartie, idUtilisateur);
 
   if (partie.statut !== 'en_cours') {
-    const erreur = new Error(
-      'Impossible de sauvegarder une partie terminée.'
-    );
-    erreur.status = 400;
-    throw erreur;
+    throw erreurMetier('Impossible de sauvegarder une partie terminée.', 400);
   }
 
   await partieModel.sauvegarder(idPartie);
@@ -190,14 +173,23 @@ const sauvegarderPartie = async (idPartie, idUtilisateur) => {
   return partie;
 };
 
+// Recommencer une catégorie (réservé au propriétaire d'une partie en cours)
+// Les réponses et le score de la catégorie sont effacés, les jokers consommés restent consommés
+const recommencerCategorie = async (idPartie, idCategorie, idUtilisateur) => {
+  await reprendrePartie(idPartie, idUtilisateur);
+
+  return await progressionService.recommencerCategorie(
+    idPartie,
+    idCategorie
+  );
+};
+
 // Terminer une partie
 const terminerPartie = async (idPartie, idUtilisateur) => {
   const partie = await trouverPartieUtilisateur(idPartie, idUtilisateur);
 
   if (partie.statut !== 'en_cours') {
-    const erreur = new Error('Cette partie est déjà terminée.');
-    erreur.status = 400;
-    throw erreur;
+    throw erreurMetier('Cette partie est déjà terminée.', 400);
   }
 
   await partieModel.terminer(idPartie);
@@ -216,5 +208,6 @@ module.exports = {
   reprendrePartie,
   trouverCategoriePartie,
   sauvegarderPartie,
+  recommencerCategorie,
   terminerPartie,
 };
