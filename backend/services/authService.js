@@ -6,6 +6,8 @@ const utilisateurModel = require('../models/utilisateurModel');
 const roleModel = require('../models/roleModel');
 const refreshTokenModel = require('../models/refreshTokenModel');
 const tokenService = require('./tokenService');
+const { ROLES, DUREE_REFRESH_TOKEN_SECONDES } = require('../config/regles');
+const { erreurMetier } = require('../utils/erreurs');
 
 // Calculer le hash SHA-256 d'un Refresh Token
 const calculerHashToken = (token) => {
@@ -25,10 +27,10 @@ const inscrire = async (nom, email, motDePasse) => {
     throw erreur;
   }
 
-  const role = await roleModel.trouverParLibelle('Joueur');
+  const role = await roleModel.trouverParLibelle(ROLES.JOUEUR);
 
   if (!role) {
-    throw new Error('Le rôle Joueur est introuvable.');
+    throw new Error(`Le rôle ${ROLES.JOUEUR} est introuvable.`);
   }
 
   const motDePasseHache = await bcrypt.hash(motDePasse, 10);
@@ -66,7 +68,10 @@ const connecter = async (email, motDePasse) => {
     : false;
 
   if (!motDePasseValide) {
-    const erreur = new Error('Adresse e-mail ou mot de passe incorrect.');
+    const erreur = erreurMetier(
+      'Adresse e-mail ou mot de passe incorrect.',
+      401
+    );
     erreur.code = 'IDENTIFIANTS_INVALIDES';
     throw erreur;
   }
@@ -89,7 +94,9 @@ const connecter = async (email, motDePasse) => {
   const tokenHash = calculerHashToken(refreshToken);
 
   // Définir sa date d'expiration
-  const dateExpiration = new Date(Date.now() + 60 * 60 * 1000);
+  const dateExpiration = new Date(
+    Date.now() + DUREE_REFRESH_TOKEN_SECONDES * 1000
+  );
 
   // Enregistrer le Refresh Token dans la base de données
   await refreshTokenModel.creer(
@@ -122,7 +129,7 @@ const renouveler = async (refreshToken) => {
   const nouveauTokenHash = calculerHashToken(nouveauRefreshToken);
 
   const nouvelleDateExpiration = new Date(
-    Date.now() + 60 * 60 * 1000
+    Date.now() + DUREE_REFRESH_TOKEN_SECONDES * 1000
   );
 
   // Effectuer la rotation dans une transaction SQL
@@ -132,7 +139,9 @@ const renouveler = async (refreshToken) => {
     nouvelleDateExpiration
   );
 
-  if (resultat.statut !== 'renouvele') {
+  const toleree = resultat.statut === 'tolerance';
+
+  if (resultat.statut !== 'renouvele' && !toleree) {
     const erreur = new Error('Impossible de renouveler le Refresh Token.');
     erreur.code = resultat.statut.toUpperCase();
     throw erreur;
@@ -162,7 +171,9 @@ const renouveler = async (refreshToken) => {
   return {
     utilisateur: utilisateurConnecte,
     accessToken,
-    refreshToken: nouveauRefreshToken,
+    // null si la requête est tolérée : le Refresh Token a déjà été renouvelé
+    // par la requête simultanée, le client garde celui qu'il vient de recevoir
+    refreshToken: toleree ? null : nouveauRefreshToken,
   };
 };
 
