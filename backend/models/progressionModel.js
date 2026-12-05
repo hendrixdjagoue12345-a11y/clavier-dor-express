@@ -24,17 +24,31 @@ const trouverParId = async (idProgression) => {
   return lignes[0] || null;
 };
 
-// Récupérer toutes les progressions d'une partie
+// Récupérer toutes les progressions d'une partie, avec le nom de la catégorie
 const trouverParPartie = async (idPartie) => {
   const [lignes] = await pool.query(
-    `SELECT *
-     FROM progression
-     WHERE id_partie = ?
-     ORDER BY id_categorie ASC`,
+    `SELECT pr.*, c.nom AS nom_categorie
+     FROM progression pr
+     INNER JOIN categorie c ON c.id_categorie = pr.id_categorie
+     WHERE pr.id_partie = ?
+     ORDER BY pr.id_categorie ASC`,
     [idPartie]
   );
 
   return lignes;
+};
+
+// Compter les boss vaincus dans une partie
+const compterBossVaincus = async (idPartie, connexion = pool) => {
+  const [lignes] = await connexion.query(
+    `SELECT COUNT(*) AS total
+     FROM progression
+     WHERE id_partie = ?
+     AND boss_vaincu = 1`,
+    [idPartie]
+  );
+
+  return Number(lignes[0].total);
 };
 
 
@@ -87,6 +101,7 @@ module.exports = {
   creer,
   trouverParId,
   trouverParPartie,
+  compterBossVaincus,
   trouverParPartieEtCategorie,
   modifierScore,
   modifierBossVaincu,
