@@ -1,3 +1,7 @@
+-- Clavier d'Or : schéma complet de la base de données (10 tables)
+-- Généré à partir de l'état réel de la base (SHOW CREATE TABLE).
+-- Ordre d'exécution : 1) ce fichier  2) questions.sql (les 100 questions)
+
 CREATE DATABASE clavier_dor
   CHARACTER SET utf8mb4
   COLLATE utf8mb4_unicode_ci;
@@ -20,11 +24,29 @@ CREATE TABLE utilisateur (
   FOREIGN KEY (id_role) REFERENCES role(id_role)
 );
 
+-- Refresh Tokens : seul le hash SHA-256 du token est stocké
+-- Une "famille" regroupe les tokens issus d'une même connexion (rotation et détection de réutilisation)
+CREATE TABLE refresh_token (
+  id_refresh_token   INT AUTO_INCREMENT PRIMARY KEY,
+  id_utilisateur     INT NOT NULL,
+  token_hash         CHAR(64) NOT NULL UNIQUE,
+  famille_id         CHAR(36) NOT NULL,
+  date_creation      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  date_expiration    DATETIME NOT NULL,
+  date_revocation    DATETIME DEFAULT NULL,
+  remplace_par_hash  CHAR(64) DEFAULT NULL,
+  FOREIGN KEY (id_utilisateur) REFERENCES utilisateur(id_utilisateur) ON DELETE CASCADE
+);
+
+CREATE INDEX idx_refresh_token_utilisateur ON refresh_token (id_utilisateur);
+CREATE INDEX idx_refresh_token_famille ON refresh_token (famille_id);
+
 -- Parties jouées (nouvelle partie, reprise, historique)
 CREATE TABLE partie (
   id_partie                 INT AUTO_INCREMENT PRIMARY KEY,
   id_utilisateur            INT NOT NULL,
   date_creation             DATETIME DEFAULT CURRENT_TIMESTAMP,
+  date_debut                DATETIME DEFAULT NULL,  -- renseignée à la première réponse
   date_derniere_sauvegarde  DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   statut                    ENUM('en_cours', 'terminee') NOT NULL DEFAULT 'en_cours',
   FOREIGN KEY (id_utilisateur) REFERENCES utilisateur(id_utilisateur) ON DELETE CASCADE
@@ -36,7 +58,7 @@ CREATE TABLE categorie (
   nom           VARCHAR(100) NOT NULL UNIQUE
 );
 
--- Questions (20 par catégorie)
+-- Questions (20 par catégorie : 19 questions classiques + 1 boss, la dernière par id)
 CREATE TABLE question (
   id_question    INT AUTO_INCREMENT PRIMARY KEY,
   id_categorie   INT NOT NULL,
@@ -55,7 +77,7 @@ CREATE TABLE progression (
   id_partie       INT NOT NULL,
   id_categorie    INT NOT NULL,
   score           INT NOT NULL DEFAULT 0,
-  boss_vaincu     BOOLEAN NOT NULL DEFAULT FALSE,
+  boss_vaincu     TINYINT(1) NOT NULL DEFAULT 0,
   FOREIGN KEY (id_partie) REFERENCES partie(id_partie) ON DELETE CASCADE,
   FOREIGN KEY (id_categorie) REFERENCES categorie(id_categorie),
   UNIQUE (id_partie, id_categorie)  -- une seule progression par catégorie et par partie
@@ -82,20 +104,25 @@ CREATE TABLE progression_joker (
 );
 
 -- Réponses données pendant une partie (permet de reprendre en plein quiz)
+-- reponse_donnee est NULL tant que le joueur n'a pas répondu (question passée ou 50/50 activé)
 CREATE TABLE reponse_enregistre (
-  id_reponse_enregistre  INT AUTO_INCREMENT PRIMARY KEY,
-  id_partie              INT NOT NULL,
-  id_question            INT NOT NULL,
-  reponse_donnee         ENUM('a', 'b', 'c', 'd') NOT NULL,
-  est_correcte           BOOLEAN NOT NULL,
-  date_reponse           DATETIME DEFAULT CURRENT_TIMESTAMP,
+  id_reponse_enregistre      INT AUTO_INCREMENT PRIMARY KEY,
+  id_partie                  INT NOT NULL,
+  id_question                INT NOT NULL,
+  reponse_donnee             ENUM('a', 'b', 'c', 'd') DEFAULT NULL,
+  id_joker_utilise           INT DEFAULT NULL,
+  est_correcte               TINYINT(1) NOT NULL,
+  seconde_chance_en_attente  TINYINT(1) NOT NULL DEFAULT 0,
+  reponse_50_50              ENUM('a', 'b', 'c', 'd') DEFAULT NULL,  -- mauvaise réponse conservée avec la bonne
+  date_reponse               DATETIME DEFAULT CURRENT_TIMESTAMP,
   FOREIGN KEY (id_partie) REFERENCES partie(id_partie) ON DELETE CASCADE,
   FOREIGN KEY (id_question) REFERENCES question(id_question),
+  FOREIGN KEY (id_joker_utilise) REFERENCES joker(id_joker),
   UNIQUE (id_partie, id_question)  -- une même question n'est répondue qu'une fois par partie
 );
 
 -- Données de base
--- Les catégories doivent rester dans cet ordre (ids 1 à 5 utilisés par 02_insertions.sql)
+-- Les catégories doivent rester dans cet ordre (ids 1 à 5 utilisés par questions.sql)
 
 INSERT INTO role (libelle) VALUES
   ('Joueur'),
@@ -108,7 +135,6 @@ INSERT INTO categorie (nom) VALUES
   ('Culture générale'),
   ('Anglais');
 
--- Jokers du jeu
 INSERT INTO joker (nom, description) VALUES
   ('50/50', 'Supprime deux mauvaises réponses'),
   ('Passer', 'Passe la question sans pénalité'),
