@@ -2,6 +2,11 @@
 require('dotenv').config();
 
 const jwt = require('jsonwebtoken');
+const crypto = require('crypto');
+const {
+  DUREE_ACCESS_TOKEN_SECONDES,
+  DUREE_REFRESH_TOKEN_SECONDES,
+} = require('../config/regles');
 
 // Récupérer les clés secrètes
 const accessSecret = process.env.JWT_ACCESS_SECRET;
@@ -14,7 +19,7 @@ if (!accessSecret || !refreshSecret) {
   );
 }
 
-// Générer un Access Token valable 30 minutes
+// Générer un Access Token (durée définie dans config/regles.js)
 const genererAccessToken = (utilisateur) => {
   return jwt.sign(
     {
@@ -26,13 +31,13 @@ const genererAccessToken = (utilisateur) => {
     },
     accessSecret,
     {
-      expiresIn: '30m',
+      expiresIn: DUREE_ACCESS_TOKEN_SECONDES,
       algorithm: 'HS256',
     }
   );
 };
 
-// Générer un Refresh Token valable 1 heure
+// Générer un Refresh Token (durée définie dans config/regles.js)
 const genererRefreshToken = (utilisateur) => {
   return jwt.sign(
     {
@@ -41,8 +46,10 @@ const genererRefreshToken = (utilisateur) => {
     },
     refreshSecret,
     {
-      expiresIn: '1h',
+      expiresIn: DUREE_REFRESH_TOKEN_SECONDES,
       algorithm: 'HS256',
+      // Identifiant unique : deux tokens générés dans la même seconde restent différents
+      jwtid: crypto.randomUUID(),
     }
   );
 };
