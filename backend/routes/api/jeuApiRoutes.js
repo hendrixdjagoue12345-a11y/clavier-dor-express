@@ -5,8 +5,8 @@ const router = express.Router();
 const jeuApiController = require('../../controllers/api/jeuApiController');
 const authApiMiddleware = require('../../middleware/api/authApiMiddleware');
 
-// Toutes les routes du jeu nécessitent une authentification
-router.use(authApiMiddleware.verifierAuthentification);
+// Toutes les routes /api/jeu nécessitent une authentification
+router.use('/jeu', authApiMiddleware.verifierAuthentification);
 
 /**
  * @swagger
@@ -163,6 +163,294 @@ router.patch(
 router.patch(
   '/jeu/parties/:id/terminer',
   jeuApiController.terminerPartie
+);
+
+/**
+ * @swagger
+ * /api/jeu/parties/{id}/categories/{idCategorie}:
+ *   get:
+ *     summary: Afficher une catégorie de la partie
+ *     tags: [Jeu]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *       - in: path
+ *         name: idCategorie
+ *         required: true
+ *         schema:
+ *           type: integer
+ *     responses:
+ *       200:
+ *         description: Questions, réponses, jokers et prochaine question.
+ *       400:
+ *         description: Action refusée par les règles du jeu
+ *       404:
+ *         description: Partie ou catégorie introuvable
+ */
+router.get(
+  '/jeu/parties/:id/categories/:idCategorie',
+  jeuApiController.afficherCategorie
+);
+
+/**
+ * @swagger
+ * /api/jeu/parties/{id}/categories/{idCategorie}/reponse:
+ *   post:
+ *     summary: Répondre à une question
+ *     tags: [Jeu]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *       - in: path
+ *         name: idCategorie
+ *         required: true
+ *         schema:
+ *           type: integer
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - idQuestion
+ *               - reponse
+ *             properties:
+ *               idQuestion:
+ *                 type: integer
+ *               reponse:
+ *                 type: string
+ *                 enum: [a, b, c, d]
+ *     responses:
+ *       200:
+ *         description: Résultat de la réponse.
+ *       400:
+ *         description: Action refusée par les règles du jeu
+ *       404:
+ *         description: Partie ou catégorie introuvable
+ */
+router.post(
+  '/jeu/parties/:id/categories/:idCategorie/reponse',
+  jeuApiController.enregistrerReponse
+);
+
+/**
+ * @swagger
+ * /api/jeu/parties/{id}/categories/{idCategorie}/boss:
+ *   post:
+ *     summary: Répondre à la question du boss
+ *     tags: [Jeu]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *       - in: path
+ *         name: idCategorie
+ *         required: true
+ *         schema:
+ *           type: integer
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - idQuestion
+ *               - reponse
+ *             properties:
+ *               idQuestion:
+ *                 type: integer
+ *               reponse:
+ *                 type: string
+ *                 enum: [a, b, c, d]
+ *     responses:
+ *       200:
+ *         description: Résultat du boss (et fin de partie éventuelle).
+ *       400:
+ *         description: Action refusée par les règles du jeu
+ *       404:
+ *         description: Partie ou catégorie introuvable
+ */
+router.post(
+  '/jeu/parties/:id/categories/:idCategorie/boss',
+  jeuApiController.repondreBoss
+);
+
+/**
+ * @swagger
+ * /api/jeu/parties/{id}/categories/{idCategorie}/jokers/5050:
+ *   post:
+ *     summary: Utiliser le joker 50/50
+ *     tags: [Jeu]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *       - in: path
+ *         name: idCategorie
+ *         required: true
+ *         schema:
+ *           type: integer
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - idQuestion
+ *             properties:
+ *               idQuestion:
+ *                 type: integer
+ *     responses:
+ *       200:
+ *         description: Les deux réponses restantes.
+ *       400:
+ *         description: Action refusée par les règles du jeu
+ *       404:
+ *         description: Partie ou catégorie introuvable
+ */
+router.post(
+  '/jeu/parties/:id/categories/:idCategorie/jokers/5050',
+  jeuApiController.activerJoker5050
+);
+
+/**
+ * @swagger
+ * /api/jeu/parties/{id}/categories/{idCategorie}/jokers/seconde-chance:
+ *   post:
+ *     summary: Utiliser le joker Seconde chance
+ *     tags: [Jeu]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *       - in: path
+ *         name: idCategorie
+ *         required: true
+ *         schema:
+ *           type: integer
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - idQuestion
+ *             properties:
+ *               idQuestion:
+ *                 type: integer
+ *     responses:
+ *       200:
+ *         description: Seconde chance accordée.
+ *       400:
+ *         description: Action refusée par les règles du jeu
+ *       404:
+ *         description: Partie ou catégorie introuvable
+ */
+router.post(
+  '/jeu/parties/:id/categories/:idCategorie/jokers/seconde-chance',
+  jeuApiController.utiliserSecondeChance
+);
+
+/**
+ * @swagger
+ * /api/jeu/parties/{id}/categories/{idCategorie}/jokers/passer:
+ *   post:
+ *     summary: Utiliser le joker Passer
+ *     tags: [Jeu]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *       - in: path
+ *         name: idCategorie
+ *         required: true
+ *         schema:
+ *           type: integer
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - idQuestion
+ *             properties:
+ *               idQuestion:
+ *                 type: integer
+ *     responses:
+ *       200:
+ *         description: Question passée.
+ *       400:
+ *         description: Action refusée par les règles du jeu
+ *       404:
+ *         description: Partie ou catégorie introuvable
+ */
+router.post(
+  '/jeu/parties/:id/categories/:idCategorie/jokers/passer',
+  jeuApiController.passerQuestion
+);
+
+/**
+ * @swagger
+ * /api/jeu/parties/{id}/categories/{idCategorie}/recommencer:
+ *   post:
+ *     summary: Recommencer une catégorie
+ *     description: Possible uniquement si les 19 questions sont terminées avec moins de 15 bonnes réponses. Les réponses et le score de la catégorie sont effacés, les jokers consommés ne sont pas récupérés.
+ *     tags: [Jeu]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *       - in: path
+ *         name: idCategorie
+ *         required: true
+ *         schema:
+ *           type: integer
+ *     responses:
+ *       200:
+ *         description: Catégorie réinitialisée.
+ *       400:
+ *         description: La catégorie ne peut pas être recommencée.
+ *       404:
+ *         description: Partie ou catégorie introuvable.
+ */
+router.post(
+  '/jeu/parties/:id/categories/:idCategorie/recommencer',
+  jeuApiController.recommencerCategorie
 );
 
 module.exports = router;
