@@ -1,5 +1,6 @@
 
 const pool = require('../config/db');
+const { JOKERS } = require('../config/regles');
 
 // Enregistrer une réponse donnée par le joueur
 
@@ -166,9 +167,9 @@ const compterReponsesParPartieEtCategorie = async (
      AND r.seconde_chance_en_attente = 0
      AND (
        r.reponse_donnee IS NOT NULL
-       OR j.nom = 'Passer'
+       OR j.nom = ?
      )`,
-    [idPartie, idCategorie]
+    [idPartie, idCategorie, JOKERS.PASSER]
   );
 
   return lignes[0].total;
