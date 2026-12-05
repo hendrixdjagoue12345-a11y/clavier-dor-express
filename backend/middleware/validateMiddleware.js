@@ -56,6 +56,31 @@ const validerInscription = (req, res, next) => {
   return next();
 };
 
+// Vérifier les champs de connexion avant d'interroger la base de données
+const validerConnexion = (req, res, next) => {
+  const corps = req.body ?? {};
+
+  const emailBrut = corps.email;
+  const motDePasse = corps.mot_de_passe ?? corps.motDePasse;
+
+  if (
+    typeof emailBrut !== 'string' ||
+    typeof motDePasse !== 'string' ||
+    !emailBrut.trim() ||
+    !motDePasse
+  ) {
+    const erreur = new Error('Tous les champs sont obligatoires.');
+    erreur.status = 400;
+    return next(erreur);
+  }
+
+  // Normaliser l'e-mail comme pour l'inscription
+  req.body.email = emailBrut.trim().toLowerCase();
+
+  return next();
+};
+
 module.exports = {
   validerInscription,
+  validerConnexion,
 };
