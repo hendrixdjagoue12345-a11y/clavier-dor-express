@@ -1,13 +1,6 @@
 ﻿
 const authService = require('../../services/authService');
-
-// Options communes des cookies
-const optionsCookies = {
-  httpOnly: true,
-  secure: process.env.NODE_ENV === 'production',
-  sameSite: 'lax',
-  path: '/',
-};
+const { poserCookies, effacerCookies } = require('../../utils/cookies');
 
 // Afficher le formulaire d'inscription
 exports.afficherFormulaireInscription = (req, res) => {
@@ -29,7 +22,7 @@ exports.inscrire = async (req, res, next) => {
   const motDePasse = req.body.mot_de_passe;
   const confirmationMotDePasse = req.body.confirmation_mot_de_passe;
 
-  // PrÃ©parer les donnÃ©es nÃ©cessaires au rÃ©affichage du formulaire
+  // Préparer les données nécessaires au réaffichage du formulaire
   const donneesInscription = {
     titre: "Inscription - Clavier d'Or",
     fichierCss: '/css/pages/auth.css',
@@ -38,7 +31,7 @@ exports.inscrire = async (req, res, next) => {
     email: email || '',
   };
 
-  // VÃ©rifier les champs obligatoires
+  // Vérifier les champs obligatoires
   if (!nom || !email || !motDePasse || !confirmationMotDePasse) {
     return res.status(400).render('auth/inscription', {
       ...donneesInscription,
@@ -46,15 +39,15 @@ exports.inscrire = async (req, res, next) => {
     });
   }
 
-  // VÃ©rifier la longueur du mot de passe
+  // Vérifier la longueur du mot de passe
   if (motDePasse.length < 8) {
     return res.status(400).render('auth/inscription', {
       ...donneesInscription,
-      erreur: 'Le mot de passe doit contenir au moins 8 caractÃ¨res.',
+      erreur: 'Le mot de passe doit contenir au moins 8 caractères.',
     });
   }
 
-  // VÃ©rifier la confirmation du mot de passe
+  // Vérifier la confirmation du mot de passe
   if (motDePasse !== confirmationMotDePasse) {
     return res.status(400).render('auth/inscription', {
       ...donneesInscription,
@@ -109,20 +102,12 @@ exports.connecter = async (req, res, next) => {
   }
 
   try {
-    // VÃ©rifier les identifiants et rÃ©cupÃ©rer les tokens
+    // Vérifier les identifiants et récupérer les tokens
     const { accessToken, refreshToken } =
       await authService.connecter(email, motDePasse);
 
     // Stocker les tokens dans des cookies HttpOnly
-    res.cookie('accessToken', accessToken, {
-      ...optionsCookies,
-      maxAge: 30 * 60 * 1000,
-    });
-
-    res.cookie('refreshToken', refreshToken, {
-      ...optionsCookies,
-      maxAge: 60 * 60 * 1000,
-    });
+    poserCookies(res, accessToken, refreshToken);
 
     return res.redirect('/menu');
   } catch (erreur) {
@@ -145,49 +130,37 @@ exports.renouveler = async (req, res) => {
   const refreshToken = req.cookies?.refreshToken;
 
   if (!refreshToken) {
-    res.clearCookie('accessToken', optionsCookies);
-    res.clearCookie('refreshToken', optionsCookies);
+    effacerCookies(res);
     return res.redirect('/connexion');
   }
 
   try {
-    // VÃ©rifier l'ancien Refresh Token et effectuer sa rotation
+    // Vérifier l'ancien Refresh Token et effectuer sa rotation
     const { accessToken, refreshToken: nouveauRefreshToken } =
       await authService.renouveler(refreshToken);
 
-    // Remplacer le cookie Access Token
-    res.cookie('accessToken', accessToken, {
-      ...optionsCookies,
-      maxAge: 30 * 60 * 1000,
-    });
-
-    // Remplacer Ã©galement le cookie Refresh Token
-    res.cookie('refreshToken', nouveauRefreshToken, {
-      ...optionsCookies,
-      maxAge: 60 * 60 * 1000,
-    });
+    // Remplacer les cookies (le Refresh Token est null si la requête est tolérée)
+    poserCookies(res, accessToken, nouveauRefreshToken);
 
     return res.redirect('/menu');
   } catch (erreur) {
     // Refresh Token invalide ou utilisateur introuvable
-    res.clearCookie('accessToken', optionsCookies);
-    res.clearCookie('refreshToken', optionsCookies);
+    effacerCookies(res);
 
     return res.redirect('/connexion');
   }
 };
 
-// DÃ©connecter l'utilisateur
+// Déconnecter l'utilisateur
 exports.deconnecter = async (req, res, next) => {
   const refreshToken = req.cookies?.refreshToken;
 
   try {
-    // RÃ©voquer le Refresh Token dans la base de donnÃ©es
+    // Révoquer le Refresh Token dans la base de données
     await authService.deconnecter(refreshToken);
 
     // Supprimer les cookies du navigateur
-    res.clearCookie('accessToken', optionsCookies);
-    res.clearCookie('refreshToken', optionsCookies);
+    effacerCookies(res);
 
     return res.redirect('/connexion');
   } catch (erreur) {
