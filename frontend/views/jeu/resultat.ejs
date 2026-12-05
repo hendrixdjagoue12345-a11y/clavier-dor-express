@@ -1,4 +1,4 @@
-<%# Affiche les résultats d'une partie de quiz. %>
+<%# Affiche le résultat d'une partie terminée : écran de victoire (Clavier d'Or) ou bilan. %>
 
 <div class="result-page">
 
@@ -11,16 +11,86 @@
 
     <main class="result-main">
 
-        <section class="result-summary">
-            <!-- Résumé de la partie -->
+        <!-- Résumé de la partie -->
+        <section class="result-summary <%= detail.clavierDor ? 'result-summary-victoire' : '' %>">
+
+            <% if (detail.clavierDor) { %>
+
+                <span class="result-trophy" aria-hidden="true">★</span>
+                <span class="result-eyebrow">VICTOIRE</span>
+                <h1>Clavier d'Or remporté !</h1>
+
+                <p>
+                    Bravo <%= utilisateur.nom %>, tu as vaincu les
+                    <%= detail.categories.length %> boss et terminé toutes
+                    les questions du jeu.
+                </p>
+
+            <% } else { %>
+
+                <span class="result-eyebrow">PARTIE TERMINÉE</span>
+                <h1>Bilan de ta partie</h1>
+
+                <p>
+                    Tu as vaincu <%= detail.bossVaincus %> boss sur
+                    <%= detail.categories.length %>.
+                    Le Clavier d'Or sera pour une prochaine partie.
+                </p>
+
+            <% } %>
+
+            <p class="result-score">
+                <strong><%= detail.scoreTotal %></strong>
+                / <%= detail.scoreMaximum %> points
+            </p>
+
         </section>
 
+        <!-- Statistiques de la partie -->
         <section class="result-statistics">
-            <!-- Statistiques de la partie -->
+
+            <h2>Score par catégorie</h2>
+
+            <ul class="result-categories">
+                <% detail.categories.forEach(categorie => { %>
+                    <li class="result-category">
+                        <span class="result-category-name">
+                            <%= categorie.nomCategorie %>
+                        </span>
+
+                        <span class="result-category-score">
+                            <%= categorie.score %> / <%= categorie.scoreMaximum %>
+                        </span>
+
+                        <span class="result-category-boss <%= categorie.bossVaincu ? 'result-boss-vaincu' : '' %>">
+                            <%= categorie.bossVaincu ? 'Boss vaincu' : 'Boss non vaincu' %>
+                        </span>
+                    </li>
+                <% }) %>
+            </ul>
+
         </section>
 
+        <!-- Actions proposées au joueur -->
         <section class="result-actions">
-            <!-- Actions proposées au joueur -->
+
+            <form action="/jeu/nouvelle-partie" method="POST">
+                <button type="submit" class="btn btn-primary btn-full">
+                    Nouvelle partie
+                </button>
+            </form>
+
+            <a
+                href="/scores/export.pdf"
+                class="btn btn-secondary btn-full"
+            >
+                Télécharger mes scores en PDF
+            </a>
+
+            <a href="/menu" class="btn btn-ghost btn-full">
+                Retour au menu
+            </a>
+
         </section>
 
     </main>
