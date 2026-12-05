@@ -1,28 +1,37 @@
-
 const errorMiddleware = (erreur, req, res, next) => {
-  console.error(erreur);
-
   if (res.headersSent) {
     return next(erreur);
   }
 
-  // Identifier les erreurs liées à une adresse e-mail déjà utilisée
-  const emailDejaUtilise =
+  // Identifier les doublons : e-mail déjà utilisé, ou action déjà enregistrée
+  // (par exemple un double clic sur une réponse)
+  const doublonEmail =
     erreur.code === 'EMAIL_DEJA_UTILISE' ||
-    erreur.code === 'ER_DUP_ENTRY';
+    (erreur.code === 'ER_DUP_ENTRY' && /email/i.test(erreur.sqlMessage || ''));
+  const doublon = doublonEmail || erreur.code === 'ER_DUP_ENTRY';
 
   // Déterminer le statut HTTP approprié
-  const statut = emailDejaUtilise ? 409 : erreur.status || 500;
+  const statut = doublon ? 409 : erreur.status || 500;
+
+  // Journaliser uniquement les vraies pannes, pas les refus normaux (400, 401, 404...)
+  if (statut >= 500) {
+    console.error(erreur);
+  }
+
+  // Message affiché à l'utilisateur : jamais le texte brut d'une erreur SQL ou d'une panne
+  let message = 'Une erreur interne est survenue.';
+
+  if (doublonEmail) {
+    message = 'Cette adresse e-mail est déjà utilisée.';
+  } else if (doublon) {
+    message = 'Cette action a déjà été enregistrée.';
+  } else if (statut < 500) {
+    message = erreur.message;
+  }
 
   // Réponse JSON pour l'application mobile
   if (req.originalUrl.startsWith('/api/')) {
-    return res.status(statut).json({
-      succes: false,
-      message:
-        statut < 500
-          ? erreur.message
-          : 'Une erreur interne est survenue.',
-    });
+    return res.status(statut).json({ succes: false, message });
   }
 
   // Réafficher le formulaire Web en cas d'erreur de validation
@@ -32,16 +41,17 @@ const errorMiddleware = (erreur, req, res, next) => {
     erreur.status === 400
   ) {
     return res.status(400).render('auth/inscription', {
-      erreur: erreur.message,
+      titre: "Inscription - Clavier d'Or",
+      fichierCss: '/css/pages/auth.css',
+      fichierJs: '/js/auth.js',
+      erreur: message,
       nom: req.body?.nom || '',
       email: req.body?.email || '',
     });
   }
 
-  // Réponse générique pour les autres erreurs Web
-  return res
-    .status(statut)
-    .send('Une erreur interne est survenue.');
+  // Réponse pour les autres erreurs Web
+  return res.status(statut).send(message);
 };
 
 module.exports = errorMiddleware;
