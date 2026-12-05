@@ -15,11 +15,13 @@ require('dotenv').config({
 const authRoutes = require('./routes/web/authRoutes');
 const menuRoutes = require('./routes/web/menuRoutes');
 const jeuRoutes = require('./routes/web/jeuRoutes');
+const scoreRoutes = require('./routes/web/scoreRoutes');
 
 // Importer les routes API pour l'application mobile
 const authApiRoutes = require('./routes/api/authApiRoutes');
 const menuApiRoutes = require('./routes/api/menuApiRoutes');
 const jeuApiRoutes = require('./routes/api/jeuApiRoutes');
+const scoreApiRoutes = require('./routes/api/scoreApiRoutes');
 
 // Importer le middleware de gestion des erreurs
 const errorMiddleware = require('./middleware/errorMiddleware');
@@ -51,11 +53,13 @@ app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 app.use('/', authRoutes);
 app.use('/', menuRoutes);
 app.use('/', jeuRoutes);
+app.use('/', scoreRoutes);
 
 // Enregistrer les routes API pour l'application mobile
 app.use('/api/auth', authApiRoutes);
 app.use('/api', menuApiRoutes);
 app.use('/api', jeuApiRoutes);
+app.use('/api', scoreApiRoutes);
 
 // Rediriger la page d'accueil vers la connexion
 app.get('/', (req, res) => {
