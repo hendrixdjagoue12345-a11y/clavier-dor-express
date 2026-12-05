@@ -4,6 +4,7 @@ const jeuService = require('../../services/jeuService');
 const reponseService = require('../../services/reponseService');
 const jokerService = require('../../services/jokerService');
 const bossService = require('../../services/bossService');
+const historiqueService = require('../../services/historiqueService');
 
 // Créer une nouvelle partie
 exports.creerPartie = async (req, res, next) => {
@@ -24,10 +25,15 @@ exports.afficherPartie = async (req, res, next) => {
     const idPartie = req.params.idPartie;
     const idUtilisateur = req.utilisateur.id;
 
-    const partie = await jeuService.reprendrePartie(
+    const partie = await jeuService.trouverPartieUtilisateur(
       idPartie,
       idUtilisateur
     );
+
+    // Une partie terminée mène directement à l'écran de résultat
+    if (partie.statut === 'terminee') {
+      return res.redirect(`/jeu/${idPartie}/resultat`);
+    }
 
     return res.render('jeu/jeu', {
       titre: "Partie en cours - Clavier d'Or",
@@ -47,6 +53,16 @@ exports.afficherCategorie = async (req, res, next) => {
     const idCategorie = req.params.idCategorie;
     const idUtilisateur = req.utilisateur.id;
 
+    // Une partie terminée mène directement à l'écran de résultat
+    const partie = await jeuService.trouverPartieUtilisateur(
+      idPartie,
+      idUtilisateur
+    );
+
+    if (partie.statut === 'terminee') {
+      return res.redirect(`/jeu/${idPartie}/resultat`);
+    }
+
     const donneesCategorie =
       await jeuService.trouverCategoriePartie(
         idPartie,
@@ -60,6 +76,51 @@ exports.afficherCategorie = async (req, res, next) => {
       utilisateur: req.utilisateur,
       ...donneesCategorie,
     });
+  } catch (erreur) {
+    return next(erreur);
+  }
+};
+
+// Afficher l'écran de résultat d'une partie terminée (victoire ou bilan)
+exports.afficherResultat = async (req, res, next) => {
+  try {
+    const idPartie = Number(req.params.idPartie);
+
+    const detail = await historiqueService.trouverDetailPartie(
+      idPartie,
+      req.utilisateur.id
+    );
+
+    // Tant que la partie n'est pas terminée, on retourne au jeu
+    if (detail.statut !== 'terminee') {
+      return res.redirect(`/jeu/${idPartie}`);
+    }
+
+    return res.render('jeu/resultat', {
+      titre: detail.clavierDor
+        ? "Victoire - Clavier d'Or"
+        : "Résultat - Clavier d'Or",
+      fichierCss: '/css/pages/resultat.css',
+      utilisateur: req.utilisateur,
+      detail,
+    });
+  } catch (erreur) {
+    return next(erreur);
+  }
+};
+
+// Recommencer une catégorie dont le score est insuffisant
+exports.recommencerCategorie = async (req, res, next) => {
+  try {
+    const { idPartie, idCategorie } = req.params;
+
+    await jeuService.recommencerCategorie(
+      idPartie,
+      idCategorie,
+      req.utilisateur.id
+    );
+
+    return res.redirect(`/jeu/${idPartie}/categorie/${idCategorie}`);
   } catch (erreur) {
     return next(erreur);
   }
@@ -96,19 +157,12 @@ exports.terminerPartie = async (req, res, next) => {
 // Activer le joker 50/50
 exports.activerJoker5050 = async (req, res, next) => {
   try {
-    const idPartie = req.params.idPartie;
-    const idCategorie = req.params.idCategorie;
-    const idQuestion = req.body.idQuestion;
-    const idJoker = req.body.idJoker;
-    const idUtilisateur = req.utilisateur.id;
-
-    const resultat = await jokerService.activer5050(
-      idPartie,
-      idCategorie,
-      idQuestion,
-      idJoker,
-      idUtilisateur
-    );
+    const resultat = await jokerService.activer5050({
+      idPartie: req.params.idPartie,
+      idCategorie: req.params.idCategorie,
+      idQuestion: req.body.idQuestion,
+      idUtilisateur: req.utilisateur.id,
+    });
 
     return res.json({
       succes: true,
