@@ -94,7 +94,61 @@ router.post(
  *       500:
  *         description: Erreur interne du serveur
  */
-router.post('/connexion', authApiController.connecter);
+router.post(
+  '/connexion',
+  validateMiddleware.validerConnexion,
+  authApiController.connecter
+);
+
+/**
+ * @swagger
+ * /api/auth/renouveler:
+ *   post:
+ *     summary: Renouveler les tokens
+ *     description: Échange un Refresh Token valide contre un nouvel Access Token et un nouveau Refresh Token (rotation).
+ *     tags: [Authentification]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - refreshToken
+ *             properties:
+ *               refreshToken:
+ *                 type: string
+ *     responses:
+ *       200:
+ *         description: Nouveaux tokens. Le champ refreshToken vaut null si un renouvellement vient d'avoir lieu, il faut alors garder le Refresh Token reçu en dernier.
+ *       400:
+ *         description: Refresh Token manquant
+ *       401:
+ *         description: Refresh Token invalide, expiré ou déjà utilisé
+ */
+router.post('/renouveler', authApiController.renouveler);
+
+/**
+ * @swagger
+ * /api/auth/deconnexion:
+ *   post:
+ *     summary: Déconnecter un joueur
+ *     description: Révoque le Refresh Token fourni.
+ *     tags: [Authentification]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               refreshToken:
+ *                 type: string
+ *     responses:
+ *       200:
+ *         description: Déconnexion réussie
+ */
+router.post('/deconnexion', authApiController.deconnecter);
 
 module.exports = router;
  
