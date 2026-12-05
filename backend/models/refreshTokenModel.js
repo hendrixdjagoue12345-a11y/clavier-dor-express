@@ -2,6 +2,7 @@
 // Responsable uniquement des opérations SQL liées aux Refresh Tokens
 
 const pool = require('../config/db');
+const { DELAI_TOLERANCE_REFRESH_SECONDES } = require('../config/regles');
 
 // Enregistrer un nouveau Refresh Token
 const creer = async (
@@ -71,7 +72,9 @@ const rotater = async (
 
     // Verrouiller l'ancien token pendant la transaction
     const [tokens] = await connexion.query(
-      `SELECT *
+      `SELECT *,
+              TIMESTAMPDIFF(SECOND, date_revocation, CURRENT_TIMESTAMP)
+                AS secondes_depuis_revocation
        FROM refresh_token
        WHERE token_hash = ?
        FOR UPDATE`,
@@ -87,6 +90,23 @@ const rotater = async (
 
     // Détecter une éventuelle réutilisation
     if (ancienToken.date_revocation !== null) {
+      // Deux requêtes simultanées du même navigateur peuvent présenter le même
+      // token : si la rotation vient d'avoir lieu, on tolère la seconde.
+      const rotationRecente =
+        ancienToken.remplace_par_hash !== null &&
+        ancienToken.secondes_depuis_revocation <=
+          DELAI_TOLERANCE_REFRESH_SECONDES;
+
+      if (rotationRecente) {
+        await connexion.rollback();
+
+        return {
+          statut: 'tolerance',
+          idUtilisateur: ancienToken.id_utilisateur,
+          familleId: ancienToken.famille_id,
+        };
+      }
+
       await connexion.query(
         `UPDATE refresh_token
          SET date_revocation = CURRENT_TIMESTAMP
