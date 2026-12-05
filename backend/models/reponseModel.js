@@ -1,206 +1,146 @@
 
 const pool = require('../config/db');
-const { JOKERS } = require('../config/regles');
 
-// Enregistrer une réponse donnée par le joueur
+const partieModel = require('../models/partieModel');
+const questionModel = require('../models/questionModel');
+const reponseModel = require('../models/reponseModel');
+const progressionModel = require('../models/progressionModel');
+const reponseValidationService = require('./reponseValidationService');
 
-const creer = async (
+const scoreService = require('./scoreService');
+const { erreurMetier } = require('../utils/erreurs');
+
+// Enregistrer une réponse
+const enregistrerReponse = async ({
   idPartie,
+  idCategorie,
   idQuestion,
-  reponseDonnee,
-  estCorrecte,
-  idJokerUtilise = null,
-  secondeChanceEnAttente = false,
-  reponse5050 = null,
-  connexion = pool
-) => {
-  const [resultat] = await connexion.query(
-    `INSERT INTO reponse_enregistre
-      (
-        id_partie,
-        id_question,
-        reponse_donnee,
-        est_correcte,
-        id_joker_utilise,
-        seconde_chance_en_attente,
-        reponse_50_50
-      )
-     VALUES (?, ?, ?, ?, ?, ?, ?)`,
-    [
+  idUtilisateur,
+  reponse,
+}) => {
+  const connexion = await pool.getConnection();
+
+  try {
+    await connexion.beginTransaction();
+
+    const partie = await partieModel.verrouillerParId(
       idPartie,
+      connexion
+    );
+
+    if (
+      !partie ||
+      Number(partie.id_utilisateur) !== Number(idUtilisateur) ||
+      partie.statut !== 'en_cours'
+    ) {
+      throw erreurMetier('Partie inaccessible ou terminée.', 404);
+    }
+
+    const progression =
+      await progressionModel.trouverParPartieEtCategorie(
+        idPartie,
+        idCategorie,
+        connexion
+      );
+
+    if (!progression) {
+      throw erreurMetier('Progression introuvable.', 404);
+    }
+
+    const verification =
+        await reponseValidationService.verifierOrdreQuestion(
+            idPartie,
+            idCategorie,
+            idQuestion,
+            connexion
+        );
+
+        if (verification.estBoss) {
+            throw erreurMetier('Cette question doit être traitée comme un boss.', 400);
+        }
+
+    const existante =
+      await reponseModel.trouverParPartieEtQuestion(
+        idPartie,
+        idQuestion,
+        connexion
+      );
+
+    const joker5050EnAttente =
+      existante?.reponse_donnee === null &&
+      existante?.reponse_50_50 !== null;
+
+    const secondeChanceEnAttente =
+      Number(existante?.seconde_chance_en_attente) === 1;
+
+    if (existante && !joker5050EnAttente && !secondeChanceEnAttente) {
+      throw erreurMetier('Question déjà répondue.', 400);
+    }
+
+    const choix = String(reponse).toLowerCase();
+
+    if (!['a', 'b', 'c', 'd'].includes(choix)) {
+      throw erreurMetier('Réponse invalide.', 400);
+    }
+
+    if (
+      joker5050EnAttente &&
+      ![
+        await questionModel.trouverBonneReponse(idQuestion, connexion),
+        existante.reponse_50_50,
+      ].includes(choix)
+    ) {
+      throw erreurMetier('Réponse non autorisée après le 50/50.', 400);
+    }
+
+    const correcte = await questionModel.verifierReponse(
       idQuestion,
-      reponseDonnee,
-      estCorrecte ? 1 : 0,
-      idJokerUtilise,
-      secondeChanceEnAttente ? 1 : 0,
-      reponse5050
-    ]
-  );
+      choix,
+      connexion
+    );
 
-  return resultat.insertId;
-};
+    if (existante) {
+      await reponseModel.modifier(
+        idPartie,
+        idQuestion,
+        choix,
+        correcte,
+        existante.id_joker_utilise,
+        false,
+        existante.reponse_50_50,
+        connexion
+      );
+    } else {
+      await reponseModel.creer(
+        idPartie,
+        idQuestion,
+        choix,
+        correcte,
+        null,
+        false,
+        null,
+        connexion
+      );
+    }
 
-// Récupérer une réponse par son identifiant
-const trouverParId = async (idReponse) => {
-  const [lignes] = await pool.query(
-    `SELECT *
-     FROM reponse_enregistre
-     WHERE id_reponse_enregistre = ?`,
-    [idReponse]
-  );
+    await partieModel.demarrer(idPartie, connexion);
+    await connexion.commit();
 
-  return lignes[0] || null;
-};
-
-// Récupérer toutes les réponses d'une partie
-const trouverParPartie = async (idPartie, connexion = pool) => {
-  const [lignes] = await connexion.query(
-    `SELECT r.*, j.nom AS nom_joker
-     FROM reponse_enregistre r
-     LEFT JOIN joker j
-       ON r.id_joker_utilise = j.id_joker
-     WHERE r.id_partie = ?
-     ORDER BY r.date_reponse ASC`,
-    [idPartie]
-  );
-
-  return lignes;
-};
-
-// Récupérer la réponse donnée à une question précise
-const trouverParPartieEtQuestion = async (
-  idPartie,
-  idQuestion,
-  connexion = pool
-) => {
-  const [lignes] = await connexion.query(
-    `SELECT *
-     FROM reponse_enregistre
-     WHERE id_partie = ?
-     AND id_question = ?`,
-    [idPartie, idQuestion]
-  );
-
-  return lignes[0] || null;
-};
-
-// Modifier une réponse, notamment après une Seconde chance
-
-const modifier = async (
-  idPartie,
-  idQuestion,
-  reponseDonnee,
-  estCorrecte,
-  idJokerUtilise = null,
-  secondeChanceEnAttente = false,
-  reponse5050 = null,
-  connexion = pool
-) => {
-  const [resultat] = await connexion.query(
-    `UPDATE reponse_enregistre
-     SET reponse_donnee = ?,
-         est_correcte = ?,
-         id_joker_utilise = ?,
-         seconde_chance_en_attente = ?,
-         reponse_50_50 = ?,
-         date_reponse = CURRENT_TIMESTAMP
-     WHERE id_partie = ?
-     AND id_question = ?`,
-    [
-      reponseDonnee,
-      estCorrecte ? 1 : 0,
-      idJokerUtilise,
-      secondeChanceEnAttente ? 1 : 0,
-      reponse5050,
+    await scoreService.actualiserScoreCategorie(
       idPartie,
-      idQuestion
-    ]
-  );
+      idCategorie
+    );
 
-  return resultat.affectedRows;
+    return { correcte };
+  } catch (erreur) {
+    await connexion.rollback();
+    throw erreur;
+  } finally {
+    connexion.release();
+  }
 };
 
-
-// Compter les bonnes réponses parmi les 19 premières questions
-const compterBonnesReponses = async (
-  idPartie,
-  idCategorie,
-  connexion = pool
-) => {
-  const [lignes] = await connexion.query(
-    `SELECT COUNT(*) AS total
-     FROM reponse_enregistre r
-     INNER JOIN question q
-       ON r.id_question = q.id_question
-     WHERE r.id_partie = ?
-     AND q.id_categorie = ?
-     AND r.est_correcte = 1
-     AND r.seconde_chance_en_attente = 0
-     AND q.id_question <> (
-       SELECT id_question
-       FROM question
-       WHERE id_categorie = ?
-       ORDER BY id_question DESC
-       LIMIT 1
-     )`,
-    [idPartie, idCategorie, idCategorie]
-  );
-
-  return lignes[0].total;
-};
-
-// Compter les questions réellement terminées dans une catégorie
-const compterReponsesParPartieEtCategorie = async (
-  idPartie,
-  idCategorie,
-  connexion = pool
-) => {
-  const [lignes] = await connexion.query(
-    `SELECT COUNT(*) AS total
-     FROM reponse_enregistre r
-     INNER JOIN question q
-       ON r.id_question = q.id_question
-     LEFT JOIN joker j
-       ON r.id_joker_utilise = j.id_joker
-     WHERE r.id_partie = ?
-     AND q.id_categorie = ?
-     AND r.seconde_chance_en_attente = 0
-     AND (
-       r.reponse_donnee IS NOT NULL
-       OR j.nom = ?
-     )`,
-    [idPartie, idCategorie, JOKERS.PASSER]
-  );
-
-  return lignes[0].total;
-};
-
-// Supprimer les réponses d'une catégorie lors d'un recommencement
-const supprimerParPartieEtCategorie = async (
-  idPartie,
-  idCategorie,
-  connexion = pool
-) => {
-  const [resultat] = await connexion.query(
-    `DELETE r
-     FROM reponse_enregistre r
-     INNER JOIN question q
-       ON r.id_question = q.id_question
-     WHERE r.id_partie = ?
-     AND q.id_categorie = ?`,
-    [idPartie, idCategorie]
-  );
-
-  return resultat.affectedRows;
-};
 
 module.exports = {
-  creer,
-  trouverParId,
-  trouverParPartie,
-  trouverParPartieEtQuestion,
-  modifier,
-  compterBonnesReponses,
-  compterReponsesParPartieEtCategorie,
-  supprimerParPartieEtCategorie,
+  enregistrerReponse,
 };
