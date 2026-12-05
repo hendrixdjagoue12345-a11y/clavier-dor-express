@@ -1,14 +1,6 @@
-
 const tokenService = require('../../services/tokenService');
 const authService = require('../../services/authService');
-
-// Options communes des cookies
-const optionsCookies = {
-  httpOnly: true,
-  secure: process.env.NODE_ENV === 'production',
-  sameSite: 'lax',
-  path: '/',
-};
+const { poserCookies, effacerCookies } = require('../../utils/cookies');
 
 // Vérifier l'authentification de l'utilisateur
 const verifierAuthentification = async (req, res, next) => {
@@ -37,27 +29,16 @@ const verifierAuthentification = async (req, res, next) => {
   const refreshToken = req.cookies?.refreshToken;
 
   if (!refreshToken) {
-    res.clearCookie('accessToken', optionsCookies);
-    res.clearCookie('refreshToken', optionsCookies);
-    
+    effacerCookies(res);
     return res.redirect('/connexion');
   }
 
   try {
-    // Renouveler les deux tokens
+    // Renouveler les deux tokens (rotation du Refresh Token)
     const resultat = await authService.renouveler(refreshToken);
 
-    // Enregistrer le nouvel Access Token
-    res.cookie('accessToken', resultat.accessToken, {
-      ...optionsCookies,
-      maxAge: 30 * 60 * 1000,
-    });
-
-    // Enregistrer le nouveau Refresh Token après rotation
-    res.cookie('refreshToken', resultat.refreshToken, {
-      ...optionsCookies,
-      maxAge: 60 * 60 * 1000,
-    });
+    // Enregistrer les nouveaux cookies
+    poserCookies(res, resultat.accessToken, resultat.refreshToken);
 
     // Rendre les informations disponibles pour le contrôleur
     req.utilisateur = resultat.utilisateur;
@@ -65,9 +46,7 @@ const verifierAuthentification = async (req, res, next) => {
     return next();
   } catch (erreur) {
     // Refresh Token invalide, expiré ou révoqué
-    res.clearCookie('accessToken', optionsCookies);
-    res.clearCookie('refreshToken', optionsCookies);
-
+    effacerCookies(res);
     return res.redirect('/connexion');
   }
 };
