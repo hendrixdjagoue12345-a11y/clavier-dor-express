@@ -78,6 +78,14 @@ a:hover {
     border: 0;
 }
 
+/* Logo Clavier d'Or */
+.site-logo {
+    width: var(--logo-size);
+    height: var(--logo-size);
+    object-fit: contain;
+    flex-shrink: 0;
+}
+
 /* Respecter les petits écrans */
 @media (max-width: 480px) {
     .container {
