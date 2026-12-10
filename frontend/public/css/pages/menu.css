@@ -3,6 +3,14 @@
    TABLEAU DE BORD - CLAVIER D'OR
 ======================================== */
 
+/* Logo Clavier d'Or */
+.dashboard-logo {
+    width: var(--logo-size);
+    height: var(--logo-size);
+    object-fit: contain;
+    flex-shrink: 0;
+}
+
 /* Structure générale */
 .dashboard {
     min-height: 100vh;
