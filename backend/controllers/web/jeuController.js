@@ -5,6 +5,7 @@ const reponseService = require('../../services/reponseService');
 const jokerService = require('../../services/jokerService');
 const bossService = require('../../services/bossService');
 const historiqueService = require('../../services/historiqueService');
+const { JOKERS } = require('../../config/regles');
 
 // Créer une nouvelle partie
 exports.creerPartie = async (req, res, next) => {
@@ -35,12 +36,16 @@ exports.afficherPartie = async (req, res, next) => {
       return res.redirect(`/jeu/${idPartie}/resultat`);
     }
 
-    return res.render('jeu/jeu', {
-      titre: "Partie en cours - Clavier d'Or",
-      fichierCss: '/css/pages/jeu.css',
-      utilisateur: req.utilisateur,
-      partie,
-    });
+    // Reprendre la partie : première catégorie dont le boss n'est pas vaincu
+    const aJouer = partie.progressions.find(
+      (progression) => Number(progression.boss_vaincu) !== 1
+    );
+
+    if (!aJouer) {
+      return res.redirect('/menu');
+    }
+
+    return res.redirect(`/jeu/${idPartie}/categorie/${aJouer.id_categorie}`);
   } catch (erreur) {
     return next(erreur);
   }
@@ -73,6 +78,8 @@ exports.afficherCategorie = async (req, res, next) => {
     return res.render('jeu/jeu', {
       titre: `${donneesCategorie.categorie.nom} - Clavier d'Or`,
       fichierCss: '/css/pages/jeu.css',
+      fichierJs: '/js/jeu.js',
+      JOKERS,
       utilisateur: req.utilisateur,
       ...donneesCategorie,
     });
