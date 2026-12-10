@@ -56,38 +56,8 @@
             </div>
         </section>
 
-        <!-- Reprendre une partie en cours -->
-        <% if (partieEnCours) { %>
-
-            <section class="resume-section">
-
-                <div class="resume-card">
-
-                    <div class="resume-content">
-                        <span class="section-eyebrow">
-                            PARTIE EN COURS
-                        </span>
-
-                        <h2>Reprends là où tu t'es arrêté</h2>
-
-                        <p>
-                            Ta progression est sauvegardée.
-                            Tu peux continuer ta partie.
-                        </p>
-                    </div>
-
-                    <a
-                        href="/jeu/<%= partieEnCours.id_partie %>"
-                        class="resume-button"
-                    >
-                        Reprendre ma partie
-                    </a>
-
-                </div>
-
-            </section>
-
-        <% } else { %>
+        <!-- Nouvelle partie : proposée seulement s'il n'y a aucune partie en cours -->
+        <% if (!partieEnCours) { %>
 
             <section class="resume-section">
                 <form action="/jeu/nouvelle-partie" method="POST">
@@ -164,6 +134,25 @@
                 <% } %>
 
             </div>
+        </section>
+
+        <!-- Scores -->
+        <section class="scores-section">
+
+            <div class="section-heading">
+                <div>
+                    <span class="section-eyebrow">MES RÉSULTATS</span>
+                    <h2>Mes scores</h2>
+                    <p>
+                        Retrouve l'historique de tes parties dans un document PDF.
+                    </p>
+                </div>
+            </div>
+
+            <a href="/scores/export.pdf" class="btn btn-secondary">
+                Télécharger mes scores en PDF
+            </a>
+
         </section>
 
     </main>
