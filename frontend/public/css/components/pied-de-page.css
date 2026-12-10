@@ -1,0 +1,14 @@
+/* ========================================
+   PIED DE PAGE COMMUN - CLAVIER D'OR
+======================================== */
+
+.site-footer {
+    padding: var(--spacing-lg) 1rem;
+    border-top: var(--border-width) solid var(--color-border);
+    text-align: center;
+}
+
+.site-footer p {
+    font-size: var(--font-size-sm);
+    color: var(--color-text-muted);
+}
