@@ -1,0 +1,40 @@
+<%#
+    En-tête commun à toutes les pages du jeu.
+    Options (facultatives) :
+      - avecJoueur : affiche le nom du joueur et le bouton de déconnexion
+      - quitter     : affiche le lien « Quitter la partie »
+%>
+<header class="site-header">
+    <div class="site-header-inner">
+
+        <a href="/menu" class="site-brand">
+            <span class="brand-symbol">K</span>
+            <span>CLAVIER <strong>D'OR</strong></span>
+        </a>
+
+        <% if (typeof avecJoueur !== 'undefined' && avecJoueur && typeof utilisateur !== 'undefined') { %>
+
+            <div class="site-user">
+                <span class="user-avatar">
+                    <%= utilisateur.nom.charAt(0).toUpperCase() %>
+                </span>
+
+                <span class="user-name">
+                    <%= utilisateur.nom %>
+                </span>
+
+                <form action="/deconnexion" method="POST">
+                    <button type="submit" class="logout-button">
+                        Déconnexion
+                    </button>
+                </form>
+            </div>
+
+        <% } else if (typeof quitter !== 'undefined' && quitter) { %>
+
+            <a href="/menu" class="site-exit">Quitter la partie</a>
+
+        <% } %>
+
+    </div>
+</header>
