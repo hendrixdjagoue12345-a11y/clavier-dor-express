@@ -6,29 +6,6 @@
     flex-direction: column;
 }
 
-/* En-tête */
-
-.result-header {
-    min-height: 5rem;
-    padding-inline: 2rem;
-    display: flex;
-    align-items: center;
-    background-color: var(--color-surface);
-    border-bottom: 1px solid var(--color-border);
-}
-
-.result-brand {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--spacing-sm);
-    font-weight: 800;
-    letter-spacing: 0.04em;
-}
-
-.result-brand strong {
-    color: var(--color-primary);
-}
-
 /* Contenu principal */
 
 .result-main {
@@ -55,11 +32,6 @@
 /* Adaptation mobile */
 
 @media (max-width: 600px) {
-    .result-header {
-        min-height: 4.5rem;
-        padding-inline: 1rem;
-    }
-
     .result-main {
         padding-block: var(--spacing-lg);
         gap: var(--spacing-md);

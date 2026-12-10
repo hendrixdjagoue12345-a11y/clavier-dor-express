@@ -11,92 +11,6 @@
 }
 
 /* ========================================
-   BARRE DE NAVIGATION
-======================================== */
-
-.dashboard-header {
-    width: 100%;
-    background-color: var(--color-surface);
-    border-bottom: var(--border-width) solid var(--color-border);
-}
-
-.dashboard-header-inner {
-    width: min(100% - 2rem, var(--container-width));
-    min-height: 76px;
-    margin-inline: auto;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--spacing-lg);
-}
-
-.dashboard-brand {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--spacing-sm);
-    color: var(--color-text);
-    font-size: var(--font-size-lg);
-    font-weight: 700;
-    letter-spacing: 0.04em;
-    text-decoration: none;
-}
-
-.dashboard-brand strong {
-    color: var(--color-primary);
-}
-
-.brand-symbol {
-    width: 40px;
-    height: 40px;
-    display: grid;
-    place-items: center;
-    border-radius: var(--radius-md);
-    background-color: var(--color-primary);
-    color: var(--color-background);
-    font-size: var(--font-size-xl);
-    font-weight: 800;
-}
-
-.dashboard-user {
-    display: flex;
-    align-items: center;
-    gap: var(--spacing-md);
-}
-
-.user-avatar {
-    width: 38px;
-    height: 38px;
-    display: grid;
-    place-items: center;
-    border: 1px solid var(--color-primary);
-    border-radius: var(--radius-full);
-    color: var(--color-primary);
-    font-weight: 700;
-}
-
-.user-name {
-    color: var(--color-text);
-    font-weight: 600;
-}
-
-.logout-button {
-    padding: 0.65rem 1rem;
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-sm);
-    background: transparent;
-    color: var(--color-text-secondary);
-    cursor: pointer;
-    transition: background-color var(--transition-fast),
-                color var(--transition-fast),
-                border-color var(--transition-fast);
-}
-
-.logout-button:hover {
-    border-color: var(--color-primary);
-    color: var(--color-primary);
-}
-
-/* ========================================
    CONTENU PRINCIPAL
 ======================================== */
 
@@ -289,21 +203,6 @@
 }
 
 /* ========================================
-   PIED DE PAGE
-======================================== */
-
-.dashboard-footer {
-    padding: var(--spacing-lg) 1rem;
-    border-top: var(--border-width) solid var(--color-border);
-    text-align: center;
-}
-
-.dashboard-footer p {
-    font-size: var(--font-size-sm);
-    color: var(--color-text-muted);
-}
-
-/* ========================================
    RESPONSIVE
 ======================================== */
 
@@ -314,33 +213,6 @@
 }
 
 @media (max-width: 600px) {
-    .dashboard-header-inner {
-        min-height: 68px;
-        gap: var(--spacing-sm);
-    }
-
-    .dashboard-brand {
-        font-size: var(--font-size-sm);
-    }
-
-    .brand-symbol {
-        width: 34px;
-        height: 34px;
-    }
-
-    .dashboard-user {
-        gap: var(--spacing-sm);
-    }
-
-    .user-name {
-        display: none;
-    }
-
-    .logout-button {
-        padding: 0.55rem 0.7rem;
-        font-size: var(--font-size-xs);
-    }
-
     .dashboard-main {
         padding-block: var(--spacing-xl);
     }

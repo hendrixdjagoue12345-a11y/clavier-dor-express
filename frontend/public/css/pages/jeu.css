@@ -10,55 +10,6 @@
 }
 
 /* ========================================
-   EN-TÊTE
-======================================== */
-
-.game-header {
-    min-height: 4.5rem;
-    padding-inline: var(--spacing-md);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--spacing-md);
-    background-color: var(--color-surface);
-    border-bottom: var(--border-width) solid var(--color-border);
-}
-
-.game-brand {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--spacing-sm);
-    font-weight: 800;
-    letter-spacing: 0.04em;
-}
-
-.game-brand strong {
-    color: var(--color-primary);
-}
-
-.game-brand .brand-symbol {
-    width: 34px;
-    height: 34px;
-    display: grid;
-    place-items: center;
-    border-radius: var(--radius-md);
-    background-color: var(--color-primary);
-    color: var(--color-background);
-    font-size: var(--font-size-lg);
-    font-weight: 800;
-}
-
-.game-exit {
-    color: var(--color-text-secondary);
-    font-size: var(--font-size-sm);
-    transition: color var(--transition-fast);
-}
-
-.game-exit:hover {
-    color: var(--color-primary);
-}
-
-/* ========================================
    CONTENU PRINCIPAL
 ======================================== */
 
@@ -265,11 +216,6 @@
 ======================================== */
 
 @media (min-width: 601px) {
-    .game-header {
-        min-height: 5rem;
-        padding-inline: var(--spacing-xl);
-    }
-
     .game-main {
         padding-block: var(--spacing-2xl);
         gap: var(--spacing-xl);
