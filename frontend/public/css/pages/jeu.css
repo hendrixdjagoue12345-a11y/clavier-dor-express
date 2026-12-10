@@ -1,22 +1,27 @@
-/* Mise en page générale du jeu */
+/* ========================================
+   JEU - CLAVIER D'OR (mobile d'abord)
+======================================== */
 
+/* Structure générale */
 .game-page {
     min-height: 100vh;
     display: flex;
     flex-direction: column;
 }
 
-/* En-tête */
+/* ========================================
+   EN-TÊTE
+======================================== */
 
 .game-header {
-    min-height: 5rem;
-    padding-inline: 2rem;
+    min-height: 4.5rem;
+    padding-inline: var(--spacing-md);
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 1rem;
+    gap: var(--spacing-md);
     background-color: var(--color-surface);
-    border-bottom: 1px solid var(--color-border);
+    border-bottom: var(--border-width) solid var(--color-border);
 }
 
 .game-brand {
@@ -31,6 +36,18 @@
     color: var(--color-primary);
 }
 
+.game-brand .brand-symbol {
+    width: 34px;
+    height: 34px;
+    display: grid;
+    place-items: center;
+    border-radius: var(--radius-md);
+    background-color: var(--color-primary);
+    color: var(--color-background);
+    font-size: var(--font-size-lg);
+    font-weight: 800;
+}
+
 .game-exit {
     color: var(--color-text-secondary);
     font-size: var(--font-size-sm);
@@ -41,45 +58,230 @@
     color: var(--color-primary);
 }
 
-/* Contenu principal */
+/* ========================================
+   CONTENU PRINCIPAL
+======================================== */
 
 .game-main {
     width: min(100% - 2rem, 55rem);
     margin-inline: auto;
-    padding-block: var(--spacing-2xl);
+    padding-block: var(--spacing-lg);
     flex: 1;
     display: flex;
     flex-direction: column;
-    gap: var(--spacing-xl);
+    gap: var(--spacing-md);
 }
 
-/* Zones de l'interface */
+/* ========================================
+   PROGRESSION DE LA CATÉGORIE
+======================================== */
 
-.game-progress-section,
-.question-card,
-.game-tools {
-    padding: var(--spacing-lg);
-    background-color: var(--color-surface);
-    border: 1px solid var(--color-border);
+.game-category h1 {
+    font-size: var(--font-size-xl);
+}
+
+.game-category p {
+    color: var(--color-text-secondary);
+}
+
+.game-progress-section .progress-bar {
+    margin-top: var(--spacing-md);
+}
+
+/* ========================================
+   QUESTION
+======================================== */
+
+.question-card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-md);
+}
+
+.question-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-sm);
+}
+
+.question-boss-badge {
+    padding: 0.15rem 0.6rem;
     border-radius: var(--radius-lg);
+    background-color: var(--color-primary);
+    color: var(--color-background);
+    font-weight: 800;
+    text-transform: uppercase;
 }
 
-/* Adaptation mobile */
+.question-text {
+    font-size: var(--font-size-lg);
+    line-height: 1.4;
+}
 
-@media (max-width: 600px) {
+.question-note {
+    color: var(--color-text-muted);
+    font-size: var(--font-size-sm);
+}
+
+/* ========================================
+   RÉPONSES
+======================================== */
+
+.question-answers {
+    display: grid;
+    gap: var(--spacing-sm);
+}
+
+.answer-option {
+    width: 100%;
+    min-height: 3.5rem;
+    padding: var(--spacing-sm) var(--spacing-md);
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-md);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--radius-md);
+    background-color: var(--color-background);
+    color: var(--color-text);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: border-color var(--transition-fast),
+                background-color var(--transition-fast);
+}
+
+/* Réponse retirée par le joker 50/50 */
+.answer-option[hidden] {
+    display: none;
+}
+
+.answer-option:hover:not(:disabled),
+.answer-option:focus-visible {
+    border-color: var(--color-primary);
+}
+
+.answer-option:disabled {
+    cursor: default;
+}
+
+.answer-letter {
+    width: 2rem;
+    height: 2rem;
+    flex: none;
+    display: grid;
+    place-items: center;
+    border: var(--border-width) solid var(--color-primary);
+    border-radius: var(--radius-full);
+    color: var(--color-primary);
+    font-weight: 800;
+}
+
+.answer-option.is-correct {
+    border-color: var(--color-success);
+    background-color: rgba(151, 196, 89, 0.15);
+}
+
+.answer-option.is-wrong {
+    border-color: var(--color-error);
+    background-color: rgba(228, 91, 91, 0.15);
+}
+
+/* ========================================
+   RÉSULTAT D'UNE RÉPONSE
+======================================== */
+
+.question-feedback {
+    padding: var(--spacing-md);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--radius-md);
+}
+
+.question-feedback[hidden] {
+    display: none;
+}
+
+.question-feedback-succes {
+    border-color: var(--color-success);
+}
+
+.question-feedback-erreur {
+    border-color: var(--color-error);
+}
+
+.question-feedback-actions {
+    margin-top: var(--spacing-md);
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sm);
+}
+
+/* ========================================
+   JOKERS
+======================================== */
+
+.game-tools .card-title {
+    margin-bottom: var(--spacing-md);
+}
+
+.game-jokers {
+    display: grid;
+    gap: var(--spacing-sm);
+}
+
+.joker-item {
+    padding: var(--spacing-md);
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-xs);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--radius-md);
+    background-color: var(--color-background);
+}
+
+.joker-item h3 {
+    color: var(--color-primary);
+    font-size: var(--font-size-md);
+}
+
+.joker-item p,
+.joker-note,
+.joker-stock {
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-sm);
+}
+
+.joker-item-epuise {
+    opacity: 0.55;
+}
+
+.joker-button {
+    align-self: flex-start;
+}
+
+/* ========================================
+   RESPONSIVE
+======================================== */
+
+@media (min-width: 601px) {
     .game-header {
-        min-height: 4.5rem;
-        padding-inline: 1rem;
+        min-height: 5rem;
+        padding-inline: var(--spacing-xl);
     }
 
     .game-main {
-        padding-block: var(--spacing-lg);
-        gap: var(--spacing-md);
+        padding-block: var(--spacing-2xl);
+        gap: var(--spacing-xl);
+    }
+}
+
+@media (min-width: 700px) {
+    .question-feedback-actions {
+        flex-direction: row;
     }
 
-    .game-progress-section,
-    .question-card,
-    .game-tools {
-        padding: var(--spacing-md);
+    .game-jokers {
+        grid-template-columns: repeat(3, 1fr);
     }
 }

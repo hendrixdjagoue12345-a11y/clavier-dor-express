@@ -1,5 +1,20 @@
+<%# Interface d'une partie de quiz. Le JavaScript (public/js/jeu.js) envoie les réponses et les jokers au serveur. %>
 
-<%# Affiche l'interface d'une partie de quiz. %>
+<%
+    // Informations de la question affichée (s'il y en a une)
+    const questionAffichee = typeof prochaineQuestion !== 'undefined' && prochaineQuestion ? prochaineQuestion : null;
+    const derniereQuestion = typeof questions !== 'undefined' && questions.length ? questions[questions.length - 1] : null;
+    const estBoss = Boolean(questionAffichee && derniereQuestion && Number(questionAffichee.id_question) === Number(derniereQuestion.id_question));
+    const numero = questionAffichee ? questions.findIndex(q => Number(q.id_question) === Number(questionAffichee.id_question)) + 1 : 0;
+    const total = typeof questions !== 'undefined' ? questions.length : 20;
+    const cinquanteEnCours = typeof reponsesDisponibles !== 'undefined' && Array.isArray(reponsesDisponibles);
+
+    // Stock restant d'un joker, retrouvé par son nom
+    const restantDe = (nom) => {
+        const joker = typeof jokers !== 'undefined' ? jokers.find(j => j.nom === nom) : null;
+        return joker ? Number(joker.quantite_restante) : 0;
+    };
+%>
 
 <div class="game-page">
 
@@ -18,7 +33,8 @@
 
         <% if (typeof categorie !== 'undefined' && categorie) { %>
 
-            <section class="game-progress-section">
+            <!-- Progression dans la catégorie -->
+            <section class="game-progress-section card card-progress">
 
                 <div class="game-category">
                     <h1><%= categorie.nom %></h1>
@@ -26,117 +42,171 @@
                     <p>
                         Score :
                         <strong><%= scoreAvantBoss %></strong>
-                        / 19
+                        / <%= total - 1 %>
                     </p>
                 </div>
 
-                <div class="game-progress">
-                    <span>
-                        Questions traitées :
-                        <%= reponses.length %> / 20
-                    </span>
-                </div>
+                <% if (questionAffichee) { %>
+                    <div
+                        class="progress-bar"
+                        role="progressbar"
+                        aria-valuemin="0"
+                        aria-valuemax="<%= total %>"
+                        aria-valuenow="<%= numero - 1 %>"
+                        aria-label="Progression dans la catégorie"
+                    >
+                        <div class="progress-bar-fill" data-largeur="<%= Math.round(((numero - 1) / total) * 100) %>"></div>
+                    </div>
+                <% } %>
 
             </section>
 
             <% if (doitRecommencer) { %>
 
-                <section class="question-card">
-                    <h2>Catégorie à recommencer</h2>
+                <!-- Score insuffisant : la catégorie est à recommencer -->
+                <section class="question-card card card-question">
+                    <h2 class="card-title">Catégorie à recommencer</h2>
 
-                    <p>
+                    <p class="card-description">
                         Tu n'as pas obtenu les 15 points nécessaires
                         pour accéder au boss.
                     </p>
 
                     <p>
-                        Tu dois recommencer cette catégorie pour
-                        tenter de débloquer le boss.
+                        Tes réponses et ton score de cette catégorie seront
+                        effacés. Les jokers déjà utilisés ne sont pas récupérés.
                     </p>
+
+                    <form
+                        action="/jeu/<%= partie.id_partie %>/categorie/<%= categorie.id_categorie %>/recommencer"
+                        method="POST"
+                    >
+                        <button type="submit" class="btn btn-primary btn-full">
+                            Recommencer la catégorie
+                        </button>
+                    </form>
                 </section>
 
-            <% } else if (prochaineQuestion) { %>
+            <% } else if (questionAffichee) { %>
 
-                <section class="question-card">
+                <!-- Question en cours -->
+                <section
+                    class="question-card card card-question <%= estBoss ? 'card-highlight' : '' %>"
+                    id="question"
+                    data-partie="<%= partie.id_partie %>"
+                    data-categorie="<%= categorie.id_categorie %>"
+                    data-question="<%= questionAffichee.id_question %>"
+                    data-boss="<%= estBoss %>"
+                    data-seconde-chance="<%= !estBoss && restantDe(JOKERS.SECONDE_CHANCE) > 0 %>"
+                >
 
                     <div class="question-heading">
-                        <span>
-                            Question
-                            <%= questions.findIndex(
-                                question =>
-                                    Number(question.id_question) ===
-                                    Number(prochaineQuestion.id_question)
-                            ) + 1 %>
-                            / 20
-                        </span>
+                        <span>Question <%= numero %> / <%= total %></span>
 
-                        <% if (
-                            Number(prochaineQuestion.id_question) ===
-                            Number(questions[19].id_question)
-                        ) { %>
-                            <span>Boss</span>
+                        <% if (estBoss) { %>
+                            <span class="question-boss-badge">Boss</span>
                         <% } %>
                     </div>
 
-                    <h2><%= prochaineQuestion.enonce %></h2>
+                    <h2 class="question-text"><%= questionAffichee.enonce %></h2>
 
-                    <div class="question-answers">
-
-                        <div class="answer-option">
-                            <span>A</span>
-                            <p><%= prochaineQuestion.reponse_a %></p>
-                        </div>
-
-                        <div class="answer-option">
-                            <span>B</span>
-                            <p><%= prochaineQuestion.reponse_b %></p>
-                        </div>
-
-                        <div class="answer-option">
-                            <span>C</span>
-                            <p><%= prochaineQuestion.reponse_c %></p>
-                        </div>
-
-                        <div class="answer-option">
-                            <span>D</span>
-                            <p><%= prochaineQuestion.reponse_d %></p>
-                        </div>
-
+                    <div class="question-answers" role="group" aria-label="Réponses possibles">
+                        <% ['a', 'b', 'c', 'd'].forEach(lettre => { %>
+                            <button
+                                type="button"
+                                class="answer-option"
+                                data-lettre="<%= lettre %>"
+                                <%= cinquanteEnCours && !reponsesDisponibles.includes(lettre) ? 'hidden' : '' %>
+                            >
+                                <span class="answer-letter"><%= lettre.toUpperCase() %></span>
+                                <span class="answer-text"><%= questionAffichee['reponse_' + lettre] %></span>
+                            </button>
+                        <% }) %>
                     </div>
 
+                    <% if (estBoss) { %>
+                        <p class="question-note">
+                            Une seule question, aucun joker. Tu peux retenter le boss
+                            autant de fois que nécessaire.
+                        </p>
+                    <% } %>
+
+                    <!-- Résultat de la réponse (rempli par jeu.js) -->
+                    <div class="question-feedback" id="feedback" role="status" aria-live="polite" hidden></div>
+
+                </section>
+
+            <% } else if (Number(progression.boss_vaincu) === 1) { %>
+
+                <!-- Boss vaincu : catégorie terminée -->
+                <section class="question-card card card-question card-highlight">
+                    <h2 class="card-title">Catégorie terminée !</h2>
+
+                    <p>
+                        Tu as vaincu le boss de <%= categorie.nom %>.
+                        Choisis une autre catégorie depuis le menu.
+                    </p>
+
+                    <a href="/menu" class="btn btn-primary btn-full">Retour au menu</a>
                 </section>
 
             <% } else { %>
 
-                <section class="question-card">
-                    <h2>Aucune question disponible</h2>
+                <section class="question-card card card-question">
+                    <h2 class="card-title">Aucune question disponible</h2>
 
                     <p>
                         Il n'y a actuellement aucune prochaine question
                         à afficher pour cette catégorie.
                     </p>
+
+                    <a href="/menu" class="btn btn-secondary btn-full">Retour au menu</a>
                 </section>
 
             <% } %>
 
-            <section class="game-tools">
+            <!-- Jokers de la catégorie -->
+            <section class="game-tools card">
 
-                <h2>Mes jokers</h2>
+                <h2 class="card-title">Mes jokers</h2>
 
                 <div class="game-jokers">
 
-                    <% jokers.forEach(joker => { %>
+                    <% jokers.forEach(joker => {
+                        const restant = Number(joker.quantite_restante);
+                        let action = '';
 
-                        <div class="joker-item">
+                        if (joker.nom === JOKERS.CINQUANTE_CINQUANTE) action = '5050';
+                        else if (joker.nom === JOKERS.PASSER) action = 'passer';
+                        else if (joker.nom === JOKERS.SECONDE_CHANCE) action = 'seconde-chance';
+
+                        // 50/50 et Passer s'utilisent avant de répondre, jamais sur le boss
+                        const utilisable = questionAffichee && !estBoss && !doitRecommencer && restant > 0
+                            && action !== 'seconde-chance' && !(action === 'passer' && cinquanteEnCours);
+                    %>
+
+                        <div class="joker-item <%= restant === 0 ? 'joker-item-epuise' : '' %>" data-joker-item="<%= action %>">
 
                             <h3><%= joker.nom %></h3>
 
                             <p><%= joker.description || '' %></p>
 
-                            <span>
-                                Quantité restante :
-                                <%= joker.quantite_restante %>
+                            <span class="joker-stock">
+                                <%= restant > 0 ? 'Disponible' : 'Déjà utilisé' %>
                             </span>
+
+                            <% if (action === 'seconde-chance') { %>
+                                <span class="joker-note">S'utilise après une mauvaise réponse.</span>
+                            <% } else { %>
+                                <button
+                                    type="button"
+                                    class="btn btn-secondary btn-sm joker-button"
+                                    data-joker="<%= action %>"
+                                    <%= utilisable ? '' : 'disabled' %>
+                                >
+                                    Utiliser
+                                </button>
+                            <% } %>
 
                         </div>
 
@@ -144,17 +214,6 @@
 
                 </div>
 
-            </section>
-
-        <% } else { %>
-
-            <section class="question-card">
-                <h1>Partie en cours</h1>
-
-                <p>
-                    Sélectionne une catégorie depuis le menu
-                    pour commencer à jouer.
-                </p>
             </section>
 
         <% } %>
