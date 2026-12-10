@@ -50,6 +50,11 @@ const errorMiddleware = (erreur, req, res, next) => {
     });
   }
 
+  // Réponse JSON pour les requêtes fetch du jeu (le navigateur attend du JSON)
+  if (req.accepts(['html', 'json']) === 'json') {
+    return res.status(statut).json({ succes: false, message });
+  }
+
   // Réponse pour les autres erreurs Web
   return res.status(statut).send(message);
 };
