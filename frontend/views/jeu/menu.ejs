@@ -3,33 +3,8 @@
 
 <div class="dashboard">
 
-    <!-- Barre de navigation -->
-    <header class="dashboard-header">
-        <div class="dashboard-header-inner">
-
-            <a href="/menu" class="dashboard-brand">
-                <span class="brand-symbol">K</span>
-                <span>CLAVIER <strong>D'OR</strong></span>
-            </a>
-
-            <div class="dashboard-user">
-                <span class="user-avatar">
-                    <%= utilisateur.nom.charAt(0).toUpperCase() %>
-                </span>
-
-                <span class="user-name">
-                    <%= utilisateur.nom %>
-                </span>
-
-                <form action="/deconnexion" method="POST">
-                    <button type="submit" class="logout-button">
-                        Déconnexion
-                    </button>
-                </form>
-            </div>
-
-        </div>
-    </header>
+    <!-- En-tête commun -->
+    <%- include('../partials/entete', { avecJoueur: true }) %>
 
     <!-- Contenu principal -->
     <main class="dashboard-main">
@@ -157,9 +132,7 @@
 
     </main>
 
-    <!-- Pied de page -->
-    <footer class="dashboard-footer">
-        <p>Clavier d'Or — Entraîne ton esprit, maîtrise tes connaissances.</p>
-    </footer>
+    <!-- Pied de page commun -->
+    <%- include('../partials/pied-de-page') %>
 
 </div>
