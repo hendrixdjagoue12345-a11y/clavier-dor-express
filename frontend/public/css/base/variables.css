@@ -45,4 +45,7 @@
 
     /* Transitions */
     --transition-fast: 0.2s ease;
+
+    /* Dimensions */
+    --logo-size: 4rem;
 }
