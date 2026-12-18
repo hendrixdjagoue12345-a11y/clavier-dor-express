@@ -124,12 +124,15 @@ const enregistrerReponse = async ({
     }
 
     await partieModel.demarrer(idPartie, connexion);
-    await connexion.commit();
 
+    // Calculer et enregistrer le score dans la même transaction (même connexion)
     await scoreService.actualiserScoreCategorie(
       idPartie,
-      idCategorie
+      idCategorie,
+      connexion
     );
+
+    await connexion.commit();
 
     return { correcte };
   } catch (erreur) {

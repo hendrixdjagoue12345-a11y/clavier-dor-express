@@ -149,13 +149,14 @@ const repondreBoss = async ({
       await partieModel.terminer(idPartie, connexion);
     }
 
-    await connexion.commit();
-
-    // Actualiser le score après validation de la transaction
+    // Actualiser le score dans la même transaction (même connexion), puis valider
     await scoreService.actualiserScoreCategorie(
       idPartie,
-      idCategorie
+      idCategorie,
+      connexion
     );
+
+    await connexion.commit();
 
     let message = correcte
       ? 'Félicitations ! Vous avez vaincu le boss.'
