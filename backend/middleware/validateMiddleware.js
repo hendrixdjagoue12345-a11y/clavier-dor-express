@@ -52,6 +52,7 @@ const validerInscription = (req, res, next) => {
   // Transmettre les données normalisées aux contrôleurs
   req.body.nom = nom;
   req.body.email = email;
+  req.body.motDePasse = motDePasse;
 
   return next();
 };
@@ -76,6 +77,7 @@ const validerConnexion = (req, res, next) => {
 
   // Normaliser l'e-mail comme pour l'inscription
   req.body.email = emailBrut.trim().toLowerCase();
+  req.body.motDePasse = motDePasse;
 
   return next();
 };
