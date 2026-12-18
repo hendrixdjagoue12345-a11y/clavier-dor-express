@@ -39,11 +39,24 @@ exports.exporterHistoriquePdf = async (req, res, next) => {
       req.utilisateur.id
     );
 
+    // Récupérer le score par catégorie de chaque partie pour le détail du PDF
+    const details = {};
+
+    for (const partie of historique.parties) {
+      const detail = await historiqueService.trouverDetailPartie(
+        partie.idPartie,
+        req.utilisateur.id
+      );
+
+      details[partie.idPartie] = detail.categories;
+    }
+
     preparerReponsePdf(res, 'clavier-dor-scores.pdf');
 
     return pdfService.genererPdfHistorique(res, {
       utilisateur: req.utilisateur,
       historique,
+      details,
     });
   } catch (erreur) {
     return next(erreur);
