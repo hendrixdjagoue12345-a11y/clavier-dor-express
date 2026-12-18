@@ -50,6 +50,21 @@ const errorMiddleware = (erreur, req, res, next) => {
     });
   }
 
+  // Réafficher le formulaire de connexion en cas d'erreur de validation
+  if (
+    req.method === 'POST' &&
+    req.path === '/connexion' &&
+    erreur.status === 400
+  ) {
+    return res.status(400).render('auth/connexion', {
+      titre: "Connexion - Clavier d'Or",
+      fichierCss: '/css/pages/auth.css',
+      fichierJs: '/js/auth.js',
+      erreur: message,
+      email: typeof req.body?.email === 'string' ? req.body.email : '',
+    });
+  }
+
   // Réponse JSON pour les requêtes fetch du jeu (le navigateur attend du JSON)
   if (req.accepts(['html', 'json']) === 'json') {
     return res.status(statut).json({ succes: false, message });

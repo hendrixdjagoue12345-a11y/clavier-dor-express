@@ -15,7 +15,7 @@ router.post('/inscription', validateMiddleware.validerInscription, authControlle
 router.get('/connexion', authController.afficherFormulaireConnexion);
 
 // Traiter la connexion
-router.post('/connexion', authController.connecter);
+router.post('/connexion', validateMiddleware.validerConnexion, authController.connecter);
 
 // Renouveler l'Access Token
 router.post('/renouveler', authController.renouveler);

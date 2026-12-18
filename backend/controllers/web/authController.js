@@ -2,6 +2,15 @@
 const authService = require('../../services/authService');
 const { poserCookies, effacerCookies } = require('../../utils/cookies');
 
+// Nettoyer une valeur du formulaire : une chaîne vide si ce n'est pas du texte
+// (un nombre, un tableau ou un objet n'a pas de méthode trim)
+const nettoyerTexte = (valeur) =>
+  typeof valeur === 'string' ? valeur.trim() : '';
+
+// Lire le mot de passe : le middleware de validation le place dans motDePasse
+const lireMotDePasse = (corps) =>
+  corps?.motDePasse ?? corps?.mot_de_passe;
+
 // Afficher le formulaire d'inscription
 exports.afficherFormulaireInscription = (req, res) => {
   res.render('auth/inscription', {
@@ -17,9 +26,9 @@ exports.afficherFormulaireInscription = (req, res) => {
 // Traiter l'inscription
 
 exports.inscrire = async (req, res, next) => {
-  const nom = req.body.nom?.trim();
-  const email = req.body.email?.trim().toLowerCase();
-  const motDePasse = req.body.mot_de_passe;
+  const nom = nettoyerTexte(req.body.nom);
+  const email = nettoyerTexte(req.body.email).toLowerCase();
+  const motDePasse = lireMotDePasse(req.body);
   const confirmationMotDePasse = req.body.confirmation_mot_de_passe;
 
   // Préparer les données nécessaires au réaffichage du formulaire
@@ -88,10 +97,10 @@ exports.afficherFormulaireConnexion = (req, res) => {
 
 // Traiter la connexion
 exports.connecter = async (req, res, next) => {
-  const email = req.body.email?.trim().toLowerCase();
-  const motDePasse = req.body.mot_de_passe;
+  const email = nettoyerTexte(req.body.email).toLowerCase();
+  const motDePasse = lireMotDePasse(req.body);
 
-  if (!email || !motDePasse) {
+  if (!email || typeof motDePasse !== 'string' || !motDePasse) {
     return res.status(400).render('auth/connexion', {
       titre: "Connexion - Clavier d'Or",
       fichierCss: '/css/pages/auth.css',
