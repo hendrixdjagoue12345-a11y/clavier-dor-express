@@ -11,28 +11,6 @@ const reponseValidationService = require('./reponseValidationService');
 const { erreurMetier } = require('../utils/erreurs');
 const { JOKERS } = require('../config/regles');
 
-// Récupérer les jokers disponibles pour une catégorie
-const trouverJokersCategorie = async (
-  idPartie,
-  idCategorie,
-  connexion = pool
-) => {
-  const progression = await progressionModel.trouverParPartieEtCategorie(
-    idPartie,
-    idCategorie,
-    connexion
-  );
-
-  if (!progression) {
-    throw erreurMetier('Progression de catégorie introuvable.', 404);
-  }
-
-  return await progressionJokerModel.trouverParProgression(
-    progression.id_progression,
-    connexion
-  );
-};
-
 // Activer le joker 50/50
 const activer5050 = async ({
   idPartie,
@@ -414,7 +392,6 @@ const passerQuestion = async ({
 };
 
 module.exports = {
-  trouverJokersCategorie,
   activer5050,
   utiliserSecondeChance,
   passerQuestion,

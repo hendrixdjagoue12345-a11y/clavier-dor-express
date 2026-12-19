@@ -21,18 +21,6 @@ const creer = async (
   return resultat.insertId;
 };
 
-// Rechercher un Refresh Token par son hash
-const trouverParHash = async (tokenHash) => {
-  const [tokens] = await pool.query(
-    `SELECT *
-     FROM refresh_token
-     WHERE token_hash = ?`,
-    [tokenHash]
-  );
-
-  return tokens[0] || null;
-};
-
 // Révoquer un Refresh Token
 const revoquer = async (tokenHash) => {
   const [resultat] = await pool.query(
@@ -44,19 +32,6 @@ const revoquer = async (tokenHash) => {
   );
 
   return resultat.affectedRows > 0;
-};
-
-// Révoquer toute une famille de Refresh Tokens
-const revoquerFamille = async (familleId) => {
-  const [resultat] = await pool.query(
-    `UPDATE refresh_token
-     SET date_revocation = CURRENT_TIMESTAMP
-     WHERE famille_id = ?
-       AND date_revocation IS NULL`,
-    [familleId]
-  );
-
-  return resultat.affectedRows;
 };
 
 // Effectuer la rotation d'un Refresh Token
@@ -173,8 +148,6 @@ const rotater = async (
 
 module.exports = {
   creer,
-  trouverParHash,
   revoquer,
-  revoquerFamille,
   rotater,
 };

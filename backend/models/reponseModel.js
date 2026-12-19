@@ -1,6 +1,5 @@
 
 const pool = require('../config/db');
-const { JOKERS } = require('../config/regles');
 
 // Enregistrer une réponse donnée par le joueur
 
@@ -149,32 +148,6 @@ const compterBonnesReponses = async (
   return lignes[0].total;
 };
 
-// Compter les questions réellement terminées dans une catégorie
-const compterReponsesParPartieEtCategorie = async (
-  idPartie,
-  idCategorie,
-  connexion = pool
-) => {
-  const [lignes] = await connexion.query(
-    `SELECT COUNT(*) AS total
-     FROM reponse_enregistre r
-     INNER JOIN question q
-       ON r.id_question = q.id_question
-     LEFT JOIN joker j
-       ON r.id_joker_utilise = j.id_joker
-     WHERE r.id_partie = ?
-     AND q.id_categorie = ?
-     AND r.seconde_chance_en_attente = 0
-     AND (
-       r.reponse_donnee IS NOT NULL
-       OR j.nom = ?
-     )`,
-    [idPartie, idCategorie, JOKERS.PASSER]
-  );
-
-  return lignes[0].total;
-};
-
 // Supprimer les réponses d'une catégorie lors d'un recommencement
 const supprimerParPartieEtCategorie = async (
   idPartie,
@@ -201,6 +174,5 @@ module.exports = {
   trouverParPartieEtQuestion,
   modifier,
   compterBonnesReponses,
-  compterReponsesParPartieEtCategorie,
   supprimerParPartieEtCategorie,
 };

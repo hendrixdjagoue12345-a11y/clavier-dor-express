@@ -97,7 +97,6 @@ const trouverMeilleursScores = async (limite = 10) => {
 };
 
 module.exports = {
-  SCORE_MAXIMUM,
   trouverHistorique,
   trouverDetailPartie,
   trouverMeilleursScores,

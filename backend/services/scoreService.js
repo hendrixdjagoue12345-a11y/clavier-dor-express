@@ -161,8 +161,6 @@ const actualiserScoreCategorie = async (
 };
 
 module.exports = {
-  calculerScoreCategorie,
-  verifierQuestionsAvantBoss,
   verifierAccesBoss,
   verifierRecommencementCategorie,
   actualiserScoreCategorie,
