@@ -1,0 +1,105 @@
+/* Mise en page générale de la page des scores */
+
+.scores-page {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+/* Contenu principal */
+
+.scores-main {
+    width: min(100% - 2rem, 55rem);
+    margin-inline: auto;
+    padding-block: var(--spacing-2xl);
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-xl);
+}
+
+/* Sections */
+
+.scores-summary,
+.scores-history,
+.scores-ranking,
+.scores-actions {
+    padding: var(--spacing-lg);
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+}
+
+.scores-actions {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-md);
+}
+
+/* Statistiques du joueur */
+
+.scores-stats {
+    list-style: none;
+    margin: var(--spacing-md) 0 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+    gap: var(--spacing-md);
+}
+
+.scores-stats li {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.25rem;
+    text-align: center;
+}
+
+.scores-stats strong {
+    font-size: 1.75rem;
+}
+
+/* Tableaux */
+
+.scores-table-wrapper {
+    overflow-x: auto;
+    margin-top: var(--spacing-md);
+}
+
+.scores-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.scores-table th,
+.scores-table td {
+    padding: 0.6rem 0.75rem;
+    text-align: left;
+    border-bottom: 1px solid var(--color-border);
+    white-space: nowrap;
+}
+
+.scores-gold {
+    margin-left: 0.25rem;
+    color: gold;
+}
+
+.scores-empty {
+    margin-top: var(--spacing-md);
+}
+
+/* Adaptation mobile */
+
+@media (max-width: 600px) {
+    .scores-main {
+        padding-block: var(--spacing-lg);
+        gap: var(--spacing-md);
+    }
+
+    .scores-summary,
+    .scores-history,
+    .scores-ranking,
+    .scores-actions {
+        padding: var(--spacing-md);
+    }
+}

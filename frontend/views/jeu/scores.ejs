@@ -1,0 +1,150 @@
+<%# Page des scores : historique du joueur et classement des meilleures parties. %>
+<%
+    const formaterDate = (valeur) => {
+        if (!valeur) return '—';
+        const date = new Date(valeur);
+        return isNaN(date.getTime()) ? '—' : date.toLocaleDateString('fr-FR');
+    };
+
+    const libelleStatut = (statut) =>
+        statut === 'terminee' ? 'Terminée' : 'En cours';
+%>
+
+<div class="scores-page">
+
+    <%- include('../partials/entete', { avecJoueur: true }) %>
+
+    <main class="scores-main">
+
+        <!-- Résumé du joueur -->
+        <section class="scores-summary">
+            <h1>Mes scores</h1>
+
+            <ul class="scores-stats">
+                <li>
+                    <strong><%= resume.nombreParties %></strong>
+                    <span>parties jouées</span>
+                </li>
+                <li>
+                    <strong><%= resume.partiesTerminees %></strong>
+                    <span>parties terminées</span>
+                </li>
+                <li>
+                    <strong><%= resume.meilleurScore %></strong>
+                    <span>meilleur score</span>
+                </li>
+                <li>
+                    <strong><%= resume.clavierDorObtenus %></strong>
+                    <span>Clavier d'Or</span>
+                </li>
+            </ul>
+        </section>
+
+        <!-- Historique des parties du joueur -->
+        <section class="scores-history">
+            <h2>Mon historique</h2>
+
+            <% if (parties.length === 0) { %>
+
+                <p class="scores-empty">
+                    Tu n'as pas encore joué de partie.
+                </p>
+
+            <% } else { %>
+
+                <div class="scores-table-wrapper">
+                    <table class="scores-table">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Statut</th>
+                                <th>Score</th>
+                                <th>Boss vaincus</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <% parties.forEach(partie => { %>
+                                <tr>
+                                    <td><%= formaterDate(partie.dateCreation) %></td>
+                                    <td><%= libelleStatut(partie.statut) %></td>
+                                    <td>
+                                        <%= partie.scoreTotal %> / <%= partie.scoreMaximum %>
+                                    </td>
+                                    <td>
+                                        <%= partie.bossVaincus %>
+                                        <% if (partie.clavierDor) { %>
+                                            <span class="scores-gold" title="Clavier d'Or">★</span>
+                                        <% } %>
+                                    </td>
+                                </tr>
+                            <% }) %>
+                        </tbody>
+                    </table>
+                </div>
+
+            <% } %>
+        </section>
+
+        <!-- Classement des meilleures parties -->
+        <section class="scores-ranking">
+            <h2>Classement</h2>
+
+            <% if (meilleursScores.length === 0) { %>
+
+                <p class="scores-empty">
+                    Aucune partie terminée pour le moment.
+                </p>
+
+            <% } else { %>
+
+                <div class="scores-table-wrapper">
+                    <table class="scores-table">
+                        <thead>
+                            <tr>
+                                <th>Rang</th>
+                                <th>Joueur</th>
+                                <th>Score</th>
+                                <th>Boss vaincus</th>
+                                <th>Date</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <% meilleursScores.forEach(ligne => { %>
+                                <tr>
+                                    <td>#<%= ligne.rang %></td>
+                                    <td><%= ligne.nomJoueur %></td>
+                                    <td>
+                                        <%= ligne.scoreTotal %> / <%= ligne.scoreMaximum %>
+                                    </td>
+                                    <td>
+                                        <%= ligne.bossVaincus %>
+                                        <% if (ligne.clavierDor) { %>
+                                            <span class="scores-gold" title="Clavier d'Or">★</span>
+                                        <% } %>
+                                    </td>
+                                    <td><%= formaterDate(ligne.date) %></td>
+                                </tr>
+                            <% }) %>
+                        </tbody>
+                    </table>
+                </div>
+
+            <% } %>
+        </section>
+
+        <!-- Actions -->
+        <section class="scores-actions">
+            <a href="/scores/export.pdf" class="btn btn-secondary btn-full">
+                Télécharger mes scores en PDF
+            </a>
+
+            <a href="/menu" class="btn btn-ghost btn-full">
+                Retour au menu
+            </a>
+        </section>
+
+    </main>
+
+    <%- include('../partials/pied-de-page') %>
+
+</div>
