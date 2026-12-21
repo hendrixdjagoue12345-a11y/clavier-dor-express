@@ -1,0 +1,247 @@
+import { API_URL } from '@/config';
+import { effacerJetons, enregistrerJetons, type Jetons } from '@/lib/session';
+
+// ---------- Types renvoyés par l'API ----------
+
+export type Utilisateur = {
+  id: number;
+  nom: string;
+  email: string;
+  role: string;
+};
+
+export type Partie = {
+  idPartie: number;
+  statut: 'en_cours' | 'terminee';
+  dateCreation: string | null;
+  dateDebut: string | null;
+  dateDerniereSauvegarde: string | null;
+  scoreTotal: number;
+  scoreMaximum: number;
+  bossVaincus: number;
+  clavierDor: boolean;
+};
+
+export type Resume = {
+  nombreParties: number;
+  partiesTerminees: number;
+  meilleurScore: number;
+  clavierDorObtenus: number;
+};
+
+export type LigneClassement = {
+  rang: number;
+  nomJoueur: string;
+  scoreTotal: number;
+  scoreMaximum: number;
+  bossVaincus: number;
+  clavierDor: boolean;
+  date: string | null;
+};
+
+export type CategoriePartie = {
+  idCategorie: number;
+  nomCategorie: string;
+  score: number;
+  scoreMaximum: number;
+  bossVaincu: boolean;
+};
+
+export type DetailPartie = {
+  idPartie: number;
+  statut: 'en_cours' | 'terminee';
+  dateCreation: string | null;
+  dateDerniereSauvegarde: string | null;
+  scoreTotal: number;
+  scoreMaximum: number;
+  bossVaincus: number;
+  clavierDor: boolean;
+  categories: CategoriePartie[];
+};
+
+// ---------- Erreurs ----------
+
+export class ErreurApi extends Error {
+  status: number;
+
+  constructor(message: string, status: number) {
+    super(message);
+    this.name = 'ErreurApi';
+    this.status = status;
+  }
+}
+
+// ---------- Jetons en mémoire ----------
+
+const DELAI_MAX_MS = 10000;
+
+let jetons: Jetons | null = null;
+let renouvellementEnCours: Promise<boolean> | null = null;
+let quandSessionExpiree: (() => void) | null = null;
+
+export function definirJetons(nouveauxJetons: Jetons | null) {
+  jetons = nouveauxJetons;
+}
+
+export function lireRefreshToken(): string | null {
+  return jetons?.refreshToken ?? null;
+}
+
+// Appelé quand le renouvellement échoue : l'application renvoie vers la connexion
+export function surSessionExpiree(action: (() => void) | null) {
+  quandSessionExpiree = action;
+}
+
+// ---------- Requêtes ----------
+
+type Options = {
+  method?: 'GET' | 'POST';
+  body?: unknown;
+  // false pour les routes publiques (connexion, inscription...)
+  authentifie?: boolean;
+};
+
+async function envoyer(chemin: string, options: Options): Promise<Response> {
+  const controleur = new AbortController();
+  const minuteur = setTimeout(() => controleur.abort(), DELAI_MAX_MS);
+
+  const entetes: Record<string, string> = { Accept: 'application/json' };
+
+  if (options.body !== undefined) {
+    entetes['Content-Type'] = 'application/json';
+  }
+
+  if (options.authentifie !== false && jetons) {
+    entetes.Authorization = `Bearer ${jetons.accessToken}`;
+  }
+
+  try {
+    return await fetch(`${API_URL}${chemin}`, {
+      method: options.method ?? 'GET',
+      headers: entetes,
+      body: options.body === undefined ? undefined : JSON.stringify(options.body),
+      signal: controleur.signal,
+    });
+  } catch {
+    throw new ErreurApi(
+      'Impossible de joindre le serveur. Vérifie que le backend est lancé et que le téléphone est sur le même Wi-Fi.',
+      0
+    );
+  } finally {
+    clearTimeout(minuteur);
+  }
+}
+
+// Demander de nouveaux jetons avec le Refresh Token (une seule requête à la fois)
+function renouveler(): Promise<boolean> {
+  if (renouvellementEnCours) {
+    return renouvellementEnCours;
+  }
+
+  renouvellementEnCours = (async () => {
+    const refreshActuel = jetons?.refreshToken;
+
+    if (!refreshActuel) {
+      return false;
+    }
+
+    try {
+      const reponse = await envoyer('/api/auth/renouveler', {
+        method: 'POST',
+        body: { refreshToken: refreshActuel },
+        authentifie: false,
+      });
+
+      if (!reponse.ok) {
+        return false;
+      }
+
+      const donnees = await reponse.json();
+
+      // refreshToken peut être null : on garde alors le dernier reçu
+      const nouveaux: Jetons = {
+        accessToken: donnees.accessToken,
+        refreshToken: donnees.refreshToken ?? jetons?.refreshToken ?? refreshActuel,
+      };
+
+      jetons = nouveaux;
+      await enregistrerJetons(nouveaux);
+
+      return true;
+    } catch {
+      return false;
+    }
+  })().finally(() => {
+    renouvellementEnCours = null;
+  });
+
+  return renouvellementEnCours;
+}
+
+export async function requete<T>(chemin: string, options: Options = {}): Promise<T> {
+  let reponse = await envoyer(chemin, options);
+
+  // Access Token expiré : un renouvellement, puis on rejoue la requête
+  if (reponse.status === 401 && options.authentifie !== false && jetons) {
+    if (await renouveler()) {
+      reponse = await envoyer(chemin, options);
+    } else {
+      jetons = null;
+      await effacerJetons();
+      quandSessionExpiree?.();
+      throw new ErreurApi('Ta session a expiré. Reconnecte-toi.', 401);
+    }
+  }
+
+  let donnees: any = null;
+
+  try {
+    donnees = await reponse.json();
+  } catch {
+    // Réponse sans JSON : on utilisera le message par défaut
+  }
+
+  if (!reponse.ok) {
+    throw new ErreurApi(
+      donnees?.message ?? 'Une erreur est survenue.',
+      reponse.status
+    );
+  }
+
+  return donnees as T;
+}
+
+// ---------- Routes de l'API ----------
+
+export const api = {
+  connexion: (email: string, motDePasse: string) =>
+    requete<{ utilisateur: Utilisateur; accessToken: string; refreshToken: string }>(
+      '/api/auth/connexion',
+      { method: 'POST', body: { email, motDePasse }, authentifie: false }
+    ),
+
+  inscription: (nom: string, email: string, motDePasse: string) =>
+    requete<{ utilisateur: Utilisateur }>('/api/auth/inscription', {
+      method: 'POST',
+      body: { nom, email, motDePasse },
+      authentifie: false,
+    }),
+
+  deconnexion: (refreshToken: string) =>
+    requete<{ succes: boolean }>('/api/auth/deconnexion', {
+      method: 'POST',
+      body: { refreshToken },
+      authentifie: false,
+    }),
+
+  menu: () => requete<{ utilisateur: Utilisateur }>('/api/menu'),
+
+  historique: () =>
+    requete<{ parties: Partie[]; resume: Resume }>('/api/scores'),
+
+  classement: () =>
+    requete<{ classement: LigneClassement[] }>('/api/scores/meilleurs'),
+
+  detailPartie: (id: number) =>
+    requete<{ partie: DetailPartie }>(`/api/scores/parties/${id}`),
+};
