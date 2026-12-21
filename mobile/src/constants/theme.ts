@@ -24,6 +24,14 @@ export const Colors = {
   },
 } as const;
 
+// Couleurs d'accent communes aux deux thèmes
+export const Accent = {
+  principal: '#208AEF',
+  or: '#E0A800',
+  erreur: '#D93025',
+  reussite: '#1E8E3E',
+} as const;
+
 export type ThemeColor = keyof typeof Colors.light & keyof typeof Colors.dark;
 
 export const Fonts = Platform.select({
