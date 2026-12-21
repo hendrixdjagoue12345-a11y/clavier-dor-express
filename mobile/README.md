@@ -1,56 +1,32 @@
-# Welcome to your Expo app 👋
+# Clavier d'Or — application mobile
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Application mobile (Expo / React Native) du jeu Clavier d'Or. Elle utilise l'API du dossier `backend`.
 
-## Get started
+Version actuelle : inscription, connexion, accueil, historique des scores, classement et détail d'une partie. Le jeu lui-même se joue pour l'instant depuis le site.
 
-1. Install dependencies
+## Lancer l'application
 
-   ```bash
-   npm install
-   ```
+1. Démarrer le backend (dossier `backend`) : `npm start` (port 3000 par défaut).
+2. Dans ce dossier : `npm install`, puis `npm start`.
+3. Scanner le QR code avec **Expo Go** sur le téléphone.
 
-2. Start the app
+Le téléphone et l'ordinateur doivent être sur le **même Wi-Fi**. L'application trouve toute seule l'adresse de l'ordinateur grâce à Expo.
 
-   ```bash
-   npx expo start
-   ```
+Si la connexion au serveur échoue :
 
-In the output, you'll find options to open the app in a
+- vérifier que le pare-feu Windows autorise Node.js sur le réseau privé (port 3000) ;
+- ou indiquer l'adresse à la main : copier `.env.example` en `.env` et renseigner `EXPO_PUBLIC_API_URL` (par exemple `http://192.168.1.20:3000`), puis relancer avec `npx expo start -c`.
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+## Organisation
 
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+- `src/app/` : les écrans (Expo Router). `(auth)` = connexion et inscription, `(app)` = écrans réservés aux joueurs connectés.
+- `src/lib/api.ts` : appels à l'API, avec renouvellement automatique de la session.
+- `src/lib/session.ts` : stockage sécurisé des jetons sur le téléphone.
+- `src/context/auth.tsx` : état de connexion de l'application.
 
-## Get a fresh project
-
-When you're ready, run:
+## Vérifications
 
 ```bash
-npm run reset-project
+npx tsc --noEmit   # typage
+npx expo lint      # lint
 ```
-
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
-
-### Other setup steps
-
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
-
-## Learn more
-
-To learn more about developing your project with Expo, look at the following resources:
-
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
-
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
