@@ -25,11 +25,11 @@ function Navigation() {
   return (
     <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
       <Stack screenOptions={{ headerShown: false }}>
-        <Stack.Protected guard={statut === 'connecte'}>
+        <Stack.Protected guard={statut === 'connecte'} redirectTo="/connexion">
           <Stack.Screen name="(app)" />
         </Stack.Protected>
 
-        <Stack.Protected guard={statut === 'deconnecte'}>
+        <Stack.Protected guard={statut === 'deconnecte'} redirectTo="/">
           <Stack.Screen name="(auth)" />
         </Stack.Protected>
       </Stack>
