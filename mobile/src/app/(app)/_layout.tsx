@@ -9,6 +9,10 @@ export default function AppLayout() {
         options={{ title: 'Ma partie', headerBackTitle: 'Retour' }}
       />
       <Stack.Screen
+        name="jeu/[id]/[idCategorie]"
+        options={{ title: 'Questions', headerBackTitle: 'Retour' }}
+      />
+      <Stack.Screen
         name="partie/[id]"
         options={{ title: 'Détail de la partie', headerBackTitle: 'Retour' }}
       />
