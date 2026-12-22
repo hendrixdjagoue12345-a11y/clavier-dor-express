@@ -8,7 +8,7 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Accent, Spacing } from '@/constants/theme';
 import { api, type ChoixReponse, type DonneesCategorie } from '@/lib/api';
-import { estVrai, QUESTIONS_AVANT_BOSS, SEUIL_BOSS } from '@/lib/regles';
+import { estVrai, JOKERS, QUESTIONS_AVANT_BOSS, SEUIL_BOSS } from '@/lib/regles';
 
 const TOUS_LES_CHOIX: ChoixReponse[] = ['a', 'b', 'c', 'd'];
 
@@ -18,6 +18,8 @@ type Retour = {
   message: string;
   // Le boss est vaincu et les cinq catégories sont terminées
   clavierDor?: boolean;
+  // Les jokers ne marchent pas sur le boss
+  estBoss?: boolean;
 };
 
 export default function CategorieEcran() {
@@ -70,6 +72,7 @@ export default function CategorieEcran() {
           correcte: resultat.correcte,
           message: resultat.message,
           clavierDor: resultat.clavierDor,
+          estBoss: true,
         });
       } else {
         const resultat = await api.repondre(idPartie, idCat, question.id_question, choix);
@@ -77,12 +80,44 @@ export default function CategorieEcran() {
         setRetour({
           correcte: resultat.correcte,
           message: resultat.correcte ? 'Bonne réponse !' : 'Mauvaise réponse.',
+          estBoss: false,
         });
       }
     } catch (e) {
       setErreur(e instanceof Error ? e.message : 'Réponse impossible.');
       // L'état du serveur a peut-être changé : on recharge la question
       charger();
+    } finally {
+      setEnvoi(false);
+    }
+  };
+
+  // Un joker est utilisable s'il en reste au moins un
+  const jokerDisponible = (nom: string) =>
+    !!donnees?.jokers.some((j) => j.nom === nom && Number(j.quantite_restante) > 0);
+
+  const utiliserJoker = async (nom: string) => {
+    if (!question || envoi) {
+      return;
+    }
+
+    setEnvoi(true);
+    setErreur(null);
+
+    try {
+      if (nom === JOKERS.CINQUANTE_CINQUANTE) {
+        await api.activer5050(idPartie, idCat, question.id_question);
+      } else if (nom === JOKERS.PASSER) {
+        await api.passerQuestion(idPartie, idCat, question.id_question);
+      } else {
+        await api.secondeChance(idPartie, idCat, question.id_question);
+        // La question revient : on quitte l'écran de résultat
+        setRetour(null);
+      }
+
+      await charger();
+    } catch (e) {
+      setErreur(e instanceof Error ? e.message : 'Joker impossible.');
     } finally {
       setEnvoi(false);
     }
@@ -141,7 +176,16 @@ export default function CategorieEcran() {
               <Bouton titre="Voir mes scores" onPress={() => router.navigate('/scores')} />
             </>
           ) : (
-            <Bouton titre="Continuer" onPress={continuer} />
+            <>
+              {!retour.correcte && !retour.estBoss && jokerDisponible(JOKERS.SECONDE_CHANCE) ? (
+                <Bouton
+                  titre="Utiliser Seconde chance"
+                  onPress={() => utiliserJoker(JOKERS.SECONDE_CHANCE)}
+                  chargement={envoi}
+                />
+              ) : null}
+              <Bouton titre="Continuer" onPress={continuer} />
+            </>
           )}
         </>
       ) : question ? (
@@ -156,6 +200,34 @@ export default function CategorieEcran() {
           <ThemedText type="subtitle" style={styles.enonce}>
             {question.enonce}
           </ThemedText>
+
+          {!estBoss ? (
+            <View style={styles.jokers}>
+              {!donnees.reponsesDisponibles && jokerDisponible(JOKERS.CINQUANTE_CINQUANTE) ? (
+                <Pressable
+                  accessibilityRole="button"
+                  disabled={envoi}
+                  onPress={() => utiliserJoker(JOKERS.CINQUANTE_CINQUANTE)}
+                  style={({ pressed }) => (pressed || envoi) && styles.attenue}>
+                  <ThemedView type="backgroundElement" style={styles.joker}>
+                    <ThemedText type="smallBold">50/50</ThemedText>
+                  </ThemedView>
+                </Pressable>
+              ) : null}
+
+              {jokerDisponible(JOKERS.PASSER) ? (
+                <Pressable
+                  accessibilityRole="button"
+                  disabled={envoi}
+                  onPress={() => utiliserJoker(JOKERS.PASSER)}
+                  style={({ pressed }) => (pressed || envoi) && styles.attenue}>
+                  <ThemedView type="backgroundElement" style={styles.joker}>
+                    <ThemedText type="smallBold">Passer</ThemedText>
+                  </ThemedView>
+                </Pressable>
+              ) : null}
+            </View>
+          ) : null}
 
           {(donnees.reponsesDisponibles ?? TOUS_LES_CHOIX).map((lettre) => (
             <Pressable
@@ -226,6 +298,15 @@ const styles = StyleSheet.create({
   },
   texteChoix: {
     flex: 1,
+  },
+  jokers: {
+    flexDirection: 'row',
+    gap: Spacing.two,
+  },
+  joker: {
+    paddingVertical: Spacing.two,
+    paddingHorizontal: Spacing.three,
+    borderRadius: Spacing.three,
   },
   attenue: {
     opacity: 0.6,
