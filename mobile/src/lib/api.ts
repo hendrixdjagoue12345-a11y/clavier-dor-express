@@ -159,7 +159,7 @@ export function surSessionExpiree(action: (() => void) | null) {
 // ---------- Requêtes ----------
 
 type Options = {
-  method?: 'GET' | 'POST';
+    method?: 'GET' | 'POST' | 'PATCH';
   body?: unknown;
   // false pour les routes publiques (connexion, inscription...)
   authentifie?: boolean;
@@ -322,6 +322,14 @@ export const api = {
   reprendrePartie: (idPartie: number) =>
     requete<{ partie: PartieJeu }>(`/api/jeu/parties/${idPartie}/reprise`),
 
+  
+  sauvegarderPartie: (idPartie: number) =>
+    requete<{ succes: boolean }>(`/api/jeu/parties/${idPartie}`, { method: 'PATCH' }),
+
+  terminerPartie: (idPartie: number) =>
+    requete<{ succes: boolean }>(`/api/jeu/parties/${idPartie}/terminer`, { method: 'PATCH' }),
+
+  
   categorie: (idPartie: number, idCategorie: number) =>
     requete<DonneesCategorie>(
       `/api/jeu/parties/${idPartie}/categories/${idCategorie}`
