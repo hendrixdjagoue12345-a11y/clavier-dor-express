@@ -59,6 +59,70 @@ export type DetailPartie = {
   categories: CategoriePartie[];
 };
 
+// ---------- Types du jeu ----------
+// Ces objets viennent directement de la base : les noms des champs sont en snake_case
+
+export type ProgressionCategorie = {
+  id_progression: number;
+  id_partie: number;
+  id_categorie: number;
+  nom_categorie?: string;
+  score: number;
+  boss_vaincu: number | boolean;
+};
+
+export type PartieJeu = {
+  id_partie: number;
+  statut: 'en_cours' | 'terminee';
+  progressions: ProgressionCategorie[];
+};
+
+export type PartieEnCours = {
+  id_partie: number;
+  statut: 'en_cours' | 'terminee';
+};
+
+export type Question = {
+  id_question: number;
+  id_categorie: number;
+  enonce: string;
+  reponse_a: string;
+  reponse_b: string;
+  reponse_c: string;
+  reponse_d: string;
+};
+
+export type ChoixReponse = 'a' | 'b' | 'c' | 'd';
+
+export type Joker = {
+  id_joker: number;
+  nom: string;
+  description: string | null;
+  quantite_initiale: number;
+  quantite_restante: number;
+};
+
+export type DonneesCategorie = {
+  categorie: { id_categorie: number; nom: string };
+  progression: ProgressionCategorie;
+  questions: Question[];
+  jokers: Joker[];
+  scoreAvantBoss: number;
+  doitRecommencer: boolean;
+  accesBoss: boolean;
+  prochaineQuestion: Question | null;
+  // Seulement après un 50/50 : les deux réponses restantes
+  reponsesDisponibles: ChoixReponse[] | null;
+};
+
+export type ResultatBoss = {
+  correcte: boolean;
+  bossVaincu: boolean;
+  partieTerminee: boolean;
+  clavierDor: boolean;
+  message: string;
+};
+
 // ---------- Erreurs ----------
 
 export class ErreurApi extends Error {
@@ -244,4 +308,50 @@ export const api = {
 
   detailPartie: (id: number) =>
     requete<{ partie: DetailPartie }>(`/api/scores/parties/${id}`),
+
+  // ----- Jeu -----
+
+  partiesEnCours: () =>
+    requete<{ parties: PartieEnCours[] }>('/api/jeu/parties/en-cours'),
+
+  creerPartie: () =>
+    requete<{ partie: { idPartie: number } }>('/api/jeu/parties', {
+      method: 'POST',
+    }),
+
+  reprendrePartie: (idPartie: number) =>
+    requete<{ partie: PartieJeu }>(`/api/jeu/parties/${idPartie}/reprise`),
+
+  categorie: (idPartie: number, idCategorie: number) =>
+    requete<DonneesCategorie>(
+      `/api/jeu/parties/${idPartie}/categories/${idCategorie}`
+    ),
+
+  repondre: (
+    idPartie: number,
+    idCategorie: number,
+    idQuestion: number,
+    reponse: ChoixReponse
+  ) =>
+    requete<{ correcte: boolean }>(
+      `/api/jeu/parties/${idPartie}/categories/${idCategorie}/reponse`,
+      { method: 'POST', body: { idQuestion, reponse } }
+    ),
+
+  repondreBoss: (
+    idPartie: number,
+    idCategorie: number,
+    idQuestion: number,
+    reponse: ChoixReponse
+  ) =>
+    requete<ResultatBoss>(
+      `/api/jeu/parties/${idPartie}/categories/${idCategorie}/boss`,
+      { method: 'POST', body: { idQuestion, reponse } }
+    ),
+
+  recommencerCategorie: (idPartie: number, idCategorie: number) =>
+    requete<{ score: number; bossVaincu: boolean }>(
+      `/api/jeu/parties/${idPartie}/categories/${idCategorie}/recommencer`,
+      { method: 'POST' }
+    ),
 };
