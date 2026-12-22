@@ -5,6 +5,10 @@ export default function AppLayout() {
     <Stack>
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       <Stack.Screen
+        name="jeu/[id]/index"
+        options={{ title: 'Ma partie', headerBackTitle: 'Retour' }}
+      />
+      <Stack.Screen
         name="partie/[id]"
         options={{ title: 'Détail de la partie', headerBackTitle: 'Retour' }}
       />
