@@ -24,6 +24,8 @@ export function EcranDefilant({
     <ThemedView style={styles.ecran}>
       <SafeAreaView style={styles.zoneSure} edges={avecOnglets ? ['top'] : []}>
         <ScrollView
+          // Sur iOS, décale le contenu sous l'en-tête de navigation
+          contentInsetAdjustmentBehavior="automatic"
           contentContainerStyle={[
             styles.contenu,
             { paddingBottom: (avecOnglets ? BottomTabInset : 0) + Spacing.four },
