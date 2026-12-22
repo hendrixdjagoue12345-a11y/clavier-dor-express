@@ -338,6 +338,24 @@ export const api = {
       { method: 'POST', body: { idQuestion, reponse } }
     ),
 
+      activer5050: (idPartie: number, idCategorie: number, idQuestion: number) =>
+    requete<{ reponsesDisponibles: ChoixReponse[]; quantiteRestante: number }>(
+      `/api/jeu/parties/${idPartie}/categories/${idCategorie}/jokers/5050`,
+      { method: 'POST', body: { idQuestion } }
+    ),
+
+  secondeChance: (idPartie: number, idCategorie: number, idQuestion: number) =>
+    requete<{ succes: boolean }>(
+      `/api/jeu/parties/${idPartie}/categories/${idCategorie}/jokers/seconde-chance`,
+      { method: 'POST', body: { idQuestion } }
+    ),
+
+  passerQuestion: (idPartie: number, idCategorie: number, idQuestion: number) =>
+    requete<{ succes: boolean }>(
+      `/api/jeu/parties/${idPartie}/categories/${idCategorie}/jokers/passer`,
+      { method: 'POST', body: { idQuestion } }
+    ),
+
   repondreBoss: (
     idPartie: number,
     idCategorie: number,
