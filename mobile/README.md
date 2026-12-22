@@ -2,9 +2,9 @@
 
 Application mobile (Expo / React Native) du jeu Clavier d'Or. Elle utilise l'API du dossier `backend`.
 
-Version actuelle : inscription, connexion, jeu (nouvelle partie, reprise, questions, boss, catégorie à recommencer), historique des scores, classement et détail d'une partie.
+Version actuelle : inscription, connexion, jeu complet (nouvelle partie, reprise, questions, jokers 50/50, Passer et Seconde chance, boss, catégorie à recommencer), historique des scores, classement et détail d'une partie.
 
-Pas encore sur mobile : les jokers (50/50, Passer, Seconde chance), la sauvegarde et la fin volontaire d'une partie. Ils restent disponibles sur le site.
+Pas encore sur mobile : la sauvegarde et la fin volontaire d'une partie. Elles restent disponibles sur le site.
 
 ## Lancer l'application
 
