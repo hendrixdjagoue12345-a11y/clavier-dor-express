@@ -338,7 +338,7 @@ export const api = {
       { method: 'POST', body: { idQuestion, reponse } }
     ),
 
-      activer5050: (idPartie: number, idCategorie: number, idQuestion: number) =>
+  activer5050: (idPartie: number, idCategorie: number, idQuestion: number) =>
     requete<{ reponsesDisponibles: ChoixReponse[]; quantiteRestante: number }>(
       `/api/jeu/parties/${idPartie}/categories/${idCategorie}/jokers/5050`,
       { method: 'POST', body: { idQuestion } }
