@@ -1,7 +1,8 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, View } from 'react-native';
 
+import { Bouton } from '@/components/bouton';
 import { EcranDefilant } from '@/components/ecran-defilant';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -15,6 +16,7 @@ export default function PartieEcran() {
 
   const [partie, setPartie] = useState<PartieJeu | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
+  const [envoi, setEnvoi] = useState(false);
 
   const charger = useCallback(async () => {
     if (!Number.isInteger(idPartie)) {
@@ -37,6 +39,46 @@ export default function PartieEcran() {
       charger();
     }, [charger])
   );
+
+  const sauvegarder = async () => {
+    setEnvoi(true);
+
+    try {
+      await api.sauvegarderPartie(idPartie);
+      // La partie reste en cours : on la retrouvera avec « Reprendre ma partie »
+      router.navigate('/');
+    } catch (e) {
+      setErreur(e instanceof Error ? e.message : 'Sauvegarde impossible.');
+    } finally {
+      setEnvoi(false);
+    }
+  };
+
+  const terminer = () => {
+    Alert.alert(
+      'Terminer la partie ?',
+      'Tu ne pourras plus la reprendre. Ton score sera conservé dans ton historique.',
+      [
+        { text: 'Annuler', style: 'cancel' },
+        {
+          text: 'Terminer',
+          style: 'destructive',
+          onPress: async () => {
+            setEnvoi(true);
+
+            try {
+              await api.terminerPartie(idPartie);
+              router.navigate('/scores');
+            } catch (e) {
+              setErreur(e instanceof Error ? e.message : 'Impossible de terminer la partie.');
+            } finally {
+              setEnvoi(false);
+            }
+          },
+        },
+      ]
+    );
+  };
 
   const progressions = partie?.progressions ?? [];
   const bossVaincus = progressions.filter((p) => estVrai(p.boss_vaincu)).length;
@@ -83,6 +125,14 @@ export default function PartieEcran() {
               </Pressable>
             );
           })}
+
+          <Bouton titre="Sauvegarder et quitter" onPress={sauvegarder} chargement={envoi} />
+          <Bouton
+            titre="Terminer la partie"
+            variante="secondaire"
+            onPress={terminer}
+            desactive={envoi}
+          />
         </>
       )}
     </EcranDefilant>
